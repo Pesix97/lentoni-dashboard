@@ -2108,6 +2108,7 @@ class TestBattito(unittest.TestCase):
             "timeout": int(re.search(r"timeout-minutes: (\d+)", w).group(1)) * 60,
             "fonte": int(re.search(r"ATTESA_FONTE=(\d+)", g).group(1)),
             "avversari": int(re.search(r"ATTESA_AVVERSARI=(\d+)", g).group(1)),
+            "allarme": int(re.search(r"ATTESA_ALLARME=(\d+)", g).group(1)),
         }
 
     def _gruppi(self):
@@ -2284,7 +2285,7 @@ class TestBattito(unittest.TestCase):
 
     def test_il_caso_peggiore_del_ciclo_sta_dentro_il_timeout(self):
         n = self._numeri_del_ciclo()
-        peggiore = n["giri"] * (n["fonte"] + n["avversari"] + self.LAVORO_LOCALE) \
+        peggiore = n["giri"] * (n["fonte"] + n["avversari"] + n["allarme"] + self.LAVORO_LOCALE) \
             + (n["giri"] - 1) * n["pausa"]
         self.assertLessEqual(
             peggiore, n["timeout"],
@@ -2766,6 +2767,100 @@ class TestUserAgentFonte(unittest.TestCase):
         self.assertNotIn("User-Agent: Mozilla/5.0'", giro)
         self.assertIn('"User-Agent: $UA_FONTE"', giro)
         self.assertIn('"User-Agent": UA_FONTE', avv)
+
+class TestAllarme(unittest.TestCase):
+    """L'avviso sul telefono (allarme.py, 27/11/2026): una segnalazione GitHub per guasto.
+
+    Nato perche' il 26-27/11/2026 un guasto della fonte di 36 ore non ha avvisato nessuno:
+    i controlli su claude.ai l'hanno visto ma non avevano come notificarlo."""
+
+    ADESSO = "2026-11-27T22:00:00Z"
+
+    def _stato(self, **k):
+        base = {"ultimo_giro": "2026-11-27T21:56:26Z", "fonte": "ok", "partite": 550,
+                "ultimo_successo_fonte": "2026-11-27T21:56:26Z", "fallimenti_di_fila": 0,
+                "problema": None, "guasto_in_corso": False, "ultimo_guasto": None}
+        base.update(k)
+        return base
+
+    def _decidi(self, stato, aperta=False):
+        import allarme
+        return allarme.decidi(stato, allarme._ora(self.ADESSO), aperta)
+
+    def test_il_guasto_del_26_novembre_avrebbe_avvisato(self):
+        # Lo stato vero letto la sera del 27/11/2026, con il ciclo vivo e la fonte giu'.
+        d = self._decidi(self._stato(fonte="irraggiungibile", fallimenti_di_fila=113,
+                                     ultimo_successo_fonte="2026-11-26T10:31:48Z"))
+        self.assertEqual(d[0], "apri")
+        self.assertIn("fonte", d[1])
+        self.assertIn("@Pesix97", d[2])
+
+    def test_un_giro_fallito_da_solo_non_suona(self):
+        self.assertIsNone(self._decidi(self._stato(
+            fonte="irraggiungibile", fallimenti_di_fila=2,
+            ultimo_successo_fonte="2026-11-27T21:20:00Z")))
+
+    def test_il_ciclo_fermo_suona(self):
+        d = self._decidi(self._stato(ultimo_giro="2026-11-27T20:20:00Z",
+                                     ultimo_successo_fonte="2026-11-27T20:20:00Z"))
+        self.assertEqual(d[0], "apri")
+        self.assertIn("ciclo", d[1])
+
+    def test_la_pipeline_rotta_suona(self):
+        d = self._decidi(self._stato(problema="ingest fallito", guasto_in_corso=True,
+                                     ultimo_guasto={"da": "2026-11-27T20:40:00Z"}))
+        self.assertEqual(d[0], "apri")
+        self.assertIn("ingest fallito", d[2])
+
+    def test_una_sola_segnalazione_e_si_chiude_quando_rientra(self):
+        giu = self._stato(fonte="irraggiungibile", fallimenti_di_fila=113,
+                          ultimo_successo_fonte="2026-11-26T10:31:48Z")
+        self.assertIsNone(self._decidi(giu, aperta=True), "aprirebbe un doppione")
+        self.assertEqual(self._decidi(self._stato(), aperta=True)[0], "chiudi")
+        self.assertIsNone(self._decidi(self._stato(), aperta=False))
+
+    def test_le_soglie_reggono_rispetto_al_ciclo_e_alla_sentinella(self):
+        import re, allarme, battito
+        wa = Path(".github/workflows/aggiorna-dashboard.yml").read_text(encoding="utf-8")
+        pausa = int(re.search(r"sleep (\d+)", wa).group(1)) // 60
+        # Un solo giro fallito non deve bastare: almeno due pause intere.
+        self.assertGreaterEqual(allarme.GUASTO_MINUTI, 2 * pausa)
+        # La stessa idea di "fermo" del battito.
+        self.assertEqual(allarme.FERMO_MINUTI, battito.BUCO_MINUTI)
+        # Dal guasto all'avviso, nel caso peggiore, deve restare tempo prima di perdere
+        # partite: per la fonte si guarda ad ogni giro, per il ciclo fermo ogni ora.
+        w = Path(".github/workflows/sentinella.yml").read_text(encoding="utf-8")
+        cron = re.findall(r"cron: '(\d+) (\S+) \* \* \*'", w)
+        self.assertEqual(len(cron), 1, "la sentinella deve avere un cron solo, orario")
+        minuto, ora = cron[0]
+        self.assertEqual(ora, "*", "la sentinella deve girare ogni ora")
+        self.assertNotIn(int(minuto), (0, 30), "minuto affollato: GitHub scarta le partenze")
+        self.assertLess(allarme.FERMO_MINUTI + 60, allarme.PARTITE_PERSE_DOPO_MINUTI)
+        self.assertLess(allarme.GUASTO_MINUTI + pausa, allarme.PARTITE_PERSE_DOPO_MINUTI)
+
+    def test_il_workflow_da_al_ciclo_il_permesso_e_il_token(self):
+        import re
+        w = Path(".github/workflows/aggiorna-dashboard.yml").read_text(encoding="utf-8")
+        self.assertRegex(w, r"permissions:\n\s+contents: write\n(?:\s+#.*\n)*\s+issues: write")
+        passo = w.split("- name: Ciclo di aggiornamento", 1)[1].split("run: |", 1)[0]
+        self.assertIn("GITHUB_TOKEN: ${{ github.token }}", passo)
+        g = Path("giro.sh").read_text(encoding="utf-8")
+        self.assertIn('timeout "$ATTESA_ALLARME" python3 allarme.py /tmp/stato.json || true', g)
+
+    def test_senza_token_non_blocca(self):
+        import allarme, tempfile, os
+        with tempfile.NamedTemporaryFile("w", suffix=".json", delete=False, encoding="utf-8") as f:
+            json.dump(self._stato(ultimo_giro="2026-01-01T00:00:00Z"), f)
+        vecchio = {k: os.environ.pop(k, None) for k in ("GITHUB_TOKEN", "GITHUB_REPOSITORY")}
+        try:
+            with contextlib.redirect_stdout(io.StringIO()) as out:
+                self.assertEqual(allarme.main(["allarme.py", f.name]), 0)
+            self.assertIn("non bloccante", out.getvalue())
+        finally:
+            os.unlink(f.name)
+            for k, v in vecchio.items():
+                if v is not None:
+                    os.environ[k] = v
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)

@@ -37,6 +37,7 @@ echo "  club attivo: $CLUB_ID ($PIATTAFORMA)"
 # proprio nelle ore che contano, senza che nulla lo segnali.
 ATTESA_FONTE=60        # secondi: oltre questo la fonte e' da considerarsi caduta
 ATTESA_AVVERSARI=60    # secondi: tetto DURO, e' un di piu' e non deve dettare i tempi
+ATTESA_ALLARME=20      # secondi: tetto DURO dell'avviso (allarme.py), 27/11/2026
 
 # Battito. Serve a distinguere "l'automazione e' viva e non c'era nulla da fare" da
 # "l'automazione e' morta": sul ramo principale le due cose lasciano la stessa traccia,
@@ -80,6 +81,14 @@ scrivi_battito() {
     commit=$(git commit-tree "$albero" -m "$messaggio")
     git push -qf origin "$commit:refs/heads/stato"
   } >/dev/null 2>&1 || echo "  battito non aggiornato (non bloccante)"
+
+  # L'avviso sul telefono (27/11/2026): se il guasto dura da piu' di un'ora apre una
+  # segnalazione su GitHub che menziona Peppe, e la chiude quando rientra. Prima l'avviso
+  # dipendeva solo da controlli su claude.ai, senza notifica nel guasto del 26-27/11. Vedi allarme.py.
+  # Mai bloccante, e con un tetto: non deve poter allungare il giro.
+  if [ "$esito" != "--avvio" ] && [ -s /tmp/stato.json ]; then
+    timeout "$ATTESA_ALLARME" python3 allarme.py /tmp/stato.json || true
+  fi
 }
 
 # Modo "segna e basta": il workflow lo chiama appena parte, PRIMA del primo giro. Serve a

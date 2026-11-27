@@ -2002,5 +2002,29 @@ playoff non archiviate (26/11 e 27/11). Correzione pubblicata la sera stessa, in
 gioco, con il suo consenso: il ciclo non archiviava comunque niente e la fonte tiene solo le
 ultime 10 partite per tipo. Vedi README, «Irraggiungibile non vuol dire sempre caduta».
 
-Da guardare: per un giorno e mezzo nessuno se n'è accorto prima di Peppe, eppure il battito
-segnava il guasto. Va capito se i controlli programmati hanno avvisato.
+Perché nessuno se n'è accorto prima di Peppe. I due controlli su claude.ai che leggono il
+battito (`Lentoni controllo battito`, `Lentoni guardia partite`) sono girati ogni giorno, e
+quello del 27/11 alle 09:46 il guasto l'aveva visto e descritto bene («fonte caduta da circa
+22 ore, 70 giri falliti»). Poi ha chiuso con «non ho uno strumento dedicato alle notifiche
+push»: le istruzioni dicevano di notificare, ma l'esecuzione non aveva lo strumento per farlo.
+Le esecuzioni stanno nella pagina della routine su claude.ai (Pianificate → la routine →
+Cronologia), che si apre come chat.
+
+Una diagnosi sbagliata da ricordare. La sera stessa, dall'elenco delle esecuzioni dello
+strumento `RemoteTrigger` (`list_runs`), fermo al 12/11, si era concluso «non partono più dal
+13/11». Era falso: quell'elenco non mostra queste esecuzioni. Era un'assenza letta come un
+dato, l'errore descritto in CLAUDE.md.
+
+Rimedi del 28/11/2026, su richiesta di Peppe («lo voglio sul telefono, il PC non è sempre
+acceso»):
+- le istruzioni dei due controlli, modificate dalla pagina della routine. La prima riga della
+  risposta è il messaggio («Lentoni ok:» / «Lentoni GUASTO:»), e la notifica dello strumento si
+  usa solo se c'è. Il controllo delle 09:45 scrive ogni mattina, anche se va tutto bene: se
+  una mattina non arriva niente, è fermo il controllo. Copia del testo in
+  `.claude/istruzioni-controllo-battito.txt` e `.claude/istruzioni-guardia-partite.txt` (non
+  versionati);
+- l'avviso da GitHub (`allarme.py`, `sentinella.yml`, vedi README, «L'avviso parte da
+  GitHub»), che non dipende da claude.ai.
+
+Da verificare: la notifica «Lentoni ok» del 28/11 alle 09:45 deve arrivare sul telefono di
+Peppe. Se non arriva, la prima riga della risposta non basta e va trovato un altro canale.

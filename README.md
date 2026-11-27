@@ -141,10 +141,36 @@ stesso User-Agent completo (`UA_FONTE`), e `TestUserAgentFonte` controlla che si
 due file. Davanti a un «irraggiungibile» che dura, la prima prova è la stessa richiesta da un
 PC con `-w "%{http_code}"`: 403 è un rifiuto, un timeout o un 5xx è un guasto del sito.
 
-**Chi legge il battito, e quando.** Due attività programmate **online**, che girano nel cloud e non
+**L'avviso parte da GitHub, non da fuori (27/11/2026).** Quel guasto il battito lo segnava
+giusto, ma per un giorno e mezzo non è arrivato nessun avviso: Peppe se n'è accorto da solo.
+I due controlli su claude.ai descritti sotto (23:45/09:45 e 02:00) sono girati, e quello
+del 27/11 mattina il guasto l'aveva visto. Ma ha scritto di non avere uno strumento per le
+notifiche push, quindi la notifica non è mai partita. Dal 28/11 le loro istruzioni mettono il
+messaggio nella prima riga della risposta, e quello delle 09:45 scrive ogni mattina anche se
+va tutto bene (vedi APPUNTI). Ora l'avviso lo dà anche chi vede il guasto, senza dipendere da un servizio esterno. `allarme.py` apre una segnalazione (issue, etichetta
+`allarme-automazione`) che menziona Peppe, e l'app GitHub la manda sul telefono. Una sola
+aperta alla volta; si chiude da sola con un commento quando il guasto rientra. Suona per:
+
+| Guasto | Da quando | Chi lo vede |
+| --- | --- | --- |
+| fonte che non risponde | 60 minuti dall'ultima risposta | `giro.sh`, ad ogni giro |
+| pipeline rotta (`problema`) | 60 minuti di guasto in corso | `giro.sh`, ad ogni giro |
+| ciclo fermo | 90 minuti senza giri (`BUCO_MINUTI` del battito) | `sentinella.yml`, ogni ora a :43 |
+
+Le soglie stanno sotto i ~190 minuti dopo cui EA (10 partite, una ogni 19 minuti) comincia a
+perderne, anche aggiungendo il ritardo di chi guarda: `TestAllarme` lo verifica dai numeri
+dei file. L'avviso ha un tetto di 20 secondi a giro (`ATTESA_ALLARME`), dentro il conto del
+caso peggiore del ciclo: con 60 il ciclo avrebbe superato i 350 minuti di timeout.
+
+Il limite: la sentinella è anch'essa una partenza programmata di GitHub, quindi uno scarto
+per carico che fermasse tutto fermerebbe anche lei. Copre il caso del ciclo che si ferma
+mentre la piattaforma lancia il resto. Perché la notifica arrivi serve l'app GitHub sul
+telefono con le notifiche attive.
+
+**Chi legge il battito, e quando.** (Durante il guasto della fonte del 26–27/11/2026 non hanno avvisato: l'esecuzione non aveva lo strumento per le notifiche push. Vedi «L'avviso parte da GitHub».) Due attività programmate **online**, che girano nel cloud e non
 hanno bisogno del PC (dal 14/10/2026 le versioni locali dell'app sono state cancellate; sono
-visibili e modificabili da `list_triggers`). **Notificano con una push sul telefono solo quando
-c'è un guasto o un avviso** (campo `avvisi`, vedi «Chi ha lasciato il club»); se va tutto bene
+visibili e modificabili da `list_triggers`). **Notificano sul telefono quando c'è un guasto o un avviso, e quello delle 09:45 anche quando va
+tutto bene (dal 28/11/2026)** (campo `avvisi`, vedi «Chi ha lasciato il club»); se va tutto bene
 rispondono in una riga e non disturbano. Le email sono disattivate. Tre controlli, tre scopi:
 
 | Task | Orario | A cosa serve |
@@ -421,6 +447,7 @@ riuscito per coprire una finestra ampia, anche quando GitHub ne salta tre di fil
 | `potatura.py` | Toglie dal database il grezzo di EA che nessuno legge più. Era il **77%** del peso, e il database intero viene committato ad ogni giro con novità. |
 | `controllo_dati.py` | Dopo ogni aggiornamento confronta i numeri scritti nella pagina con quelli del database, con SQL semplice e senza fidarsi del codice che ha generato la pagina: partite (id, gol, esito), contatori del club contro l'ultimo scaricamento, gol e assist della rosa (dalla lettura con più partite di ogni giocatore, la stessa regola della pagina), valori impossibili (voto fuori da 0–10, passaggi riusciti più dei tentati). Se qualcosa non torna esce con 1 e `giro.sh` pubblica solo il database; se è il controllo stesso a non girare (uscita 2) non blocca niente. Non confronta i gol dei giocatori con quelli della squadra (su 212 partite 29 non sommano, per autogol e uscite dall'elenco) né la rosa di un titolo chiuso. |
 | `battito.py` | Lo stato dell'automazione, con la memoria dei guasti. Il ramo `stato` ha un commit solo per scelta, quindi il registro vive dentro il file: una voce per ogni **cambiamento**, non per ogni giro. |
+| `allarme.py` | L'avviso sul telefono: se un guasto dura da più di un'ora apre una segnalazione su GitHub che menziona Peppe, e la chiude quando rientra. Lo chiamano `giro.sh` dopo ogni battito e `.github/workflows/sentinella.yml` ogni ora (per il ciclo fermo). |
 | `ruoli.py` | La regola dei ruoli in un posto solo: chi conta, in che reparto, in che serata. Condivisa fra gli script. |
 | `serata.py` | La griglia di una serata da confermare, con le osservazioni su cosa non torna. |
 | `club.json` | Quale club è attivo. **Unico file da toccare al passaggio a FC 27.** |
@@ -428,7 +455,7 @@ riuscito per coprire una finestra ampia, anche quando GitHub ne salta tre di fil
 | `pagellone_fc26.json` | Il pagellone di fine stagione FC26, scritto a mano il 15/09/2026 e **congelato**: non viene ricalcolato a ogni giro, resta agganciato solo al titolo "FC 26" (vedi `README.md` più sotto). |
 | `traguardi.json` | I traguardi storici del club, scritti a mano e **congelati** come il pagellone: per ognuno le partite che l'hanno portato, la decisiva e gli eroi. La prima voce è la Divisione 1 del 07/11/2026. Vedi «Traguardi storici». |
 | `affidabilita.py` | Misura quali metriche si confermano nel tempo. Serve a decidere i pesi dell'Indice di Forza con i dati invece che a intuito. Con `--completa` misura tutte le voci, anche i pezzi della tecnica, con la divisione pari/dispari e un intervallo al 90% (ultimi risultati in `APPUNTI.md`, punto 5). |
-| `test_pipeline.py` | 145 test: ingest, duplicati, isolamento tra titoli, passaggio di titolo, qualità dei dati, modello, memoria del battito con interruzioni, esecuzioni e avvii, coerenza fra durata del ciclo e cadenza dei cron, minuti di partenza non affollati, controllo di apertura sulle pagine d'archivio, potatura del grezzo, numeri dichiarati nei testi, pagellone di fine stagione (struttura e aggancio al titolo), un nome con `</script>` che non deve chiudere il blocco dei dati, la Content-Security-Policy che ammette esattamente gli script della pagina, la carriera presa dalla lettura con più partite e messa insieme fra i titoli, i dati dell'avversario scritti per le partite nuove e recuperati dal grezzo per quelle già archiviate, le icone citate da pagine e manifest che esistono davvero. |
+| `test_pipeline.py` | 153 test: ingest, duplicati, isolamento tra titoli, passaggio di titolo, qualità dei dati, modello, memoria del battito con interruzioni, esecuzioni e avvii, coerenza fra durata del ciclo e cadenza dei cron, minuti di partenza non affollati, controllo di apertura sulle pagine d'archivio, potatura del grezzo, numeri dichiarati nei testi, pagellone di fine stagione (struttura e aggancio al titolo), un nome con `</script>` che non deve chiudere il blocco dei dati, la Content-Security-Policy che ammette esattamente gli script della pagina, la carriera presa dalla lettura con più partite e messa insieme fra i titoli, i dati dell'avversario scritti per le partite nuove e recuperati dal grezzo per quelle già archiviate, le icone citate da pagine e manifest che esistono davvero. |
 | `test_apertura.js` | 17 controlli che **aprono davvero** `index.html` in un motore HTML (jsdom): il JavaScript gira senza errori, il menu ha voci, le tabelle hanno righe, le sezioni non sono tutte visibili insieme, e i comandi **rispondono al clic** invece di limitarsi a esistere. Nato il 29/08/2026, dopo che una dashboard inutilizzabile era finita online con tutti gli altri test verdi. |
 | `test_ruoli.js` | 120 controlli su ruoli, pesi dell’indice, testa a testa, novità dell’ultima serata, scheda giocatore e collegamenti interni, eseguiti sulla pagina generata. |
 | `test_tecnica.js` | 26 controlli sulla tecnica (più la regola delle 1–2 partite nella formazione tipo): **il riquadro Tecnica deve spiegare il numero della colonna, non un altro.** Le righe devono sommare alla colonna (ogni giocatore × 3 finestre × 5 pesi), il valore scritto in ogni riga deve essere quello che produce i punti a fianco, ogni riquadro della generale deve avere il totale della sua colonna. Poi i gol subiti dei difensori (pesi, verso della scala, valore di carriera contro le righe grezze) e il testa a testa, i cui pezzi devono tornare con i riquadri stampati. Nato il 31/08/2026, quando la colonna diceva 68 e il riquadro aperto sulla stessa riga diceva 71. |
