@@ -1,6 +1,7 @@
-# Prova a mano: come risponde la fonte ai server di GitHub, con intestazioni diverse.
-# Non scrive niente: stampa solo codice di risposta e intestazioni. Nato il 30/11/2026, quando
-# la fonte ha iniziato a rispondere 403 al ciclo mentre da un PC di casa rispondeva 200.
+# Prova a mano: come risponde la fonte ai server di GitHub, con la stessa richiesta del ciclo.
+# Non scrive niente: stampa l'indirizzo di uscita del runner, il codice di risposta e le
+# intestazioni del filtro. Nato il 30/11/2026, quando la fonte ha iniziato a rispondere 403 a
+# una parte dei giri (x-vercel-mitigated: deny) e 200 ad altri. Serve a misurare quanti passano.
 name: Prova fonte
 
 on:
@@ -14,14 +15,12 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
-      - name: Richieste di prova
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+
+      - name: Una richiesta, uguale a quella di giro.sh
         run: |
-          URL="https://proclubstracker.com/api/clubs/18510?platform=common-gen5"
-          UA='Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36'
+          UA=$(grep "^UA_FONTE=" giro.sh | cut -d"'" -f2)
           echo "IP di uscita: $(curl -s https://api.ipify.org)"
-          prova() { echo "== $1"; shift; curl -s -o /tmp/corpo -D /tmp/testa --max-time 30 -w "HTTP %{http_code} in %{time_total}s\n" "$@" "$URL"; grep -i '^\(server\|x-vercel\|cf-\|x-matched\|retry-after\|set-cookie\)' /tmp/testa | cut -c1-120; head -c 200 /tmp/corpo; echo; }
-          prova "UA completo (come giro.sh)" -H "User-Agent: $UA"
-          prova "UA completo + intestazioni da browser" -H "User-Agent: $UA" \
-            -H "Accept: application/json, text/plain, */*" -H "Accept-Language: it-IT,it;q=0.9,en;q=0.8" \
-            -H "Referer: https://proclubstracker.com/" -H "Sec-Fetch-Site: same-origin" -H "Sec-Fetch-Mode: cors" -H "Sec-Fetch-Dest: empty" \
-            -H 'sec-ch-ua: "Chromium";v="131", "Not_A Brand";v="24"' -H "sec-ch-ua-mobile: ?0" -H 'sec-ch-ua-platform: "Windows"'
+          curl -s -o /tmp/corpo -D /tmp/testa --max-time 30 -w "ESITO HTTP %{http_code} in %{time_total}s\n" \
+            -H "User-Agent: $UA" "https://proclubstracker.com/api/clubs/18510?platform=common-gen5"
+          grep -i '^x-vercel-mitigated' /tmp/testa || echo "nessun filtro nella risposta"
