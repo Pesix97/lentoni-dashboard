@@ -23,19 +23,24 @@ function risposta(extra) {
   }, extra || {});
 }
 
-async function ricevitore({ chiave = "pat-finto", esistente = false } = {}) {
+async function ricevitore({ chiave = "pat-finto", esistente = false, conOpener = true, fonte = null } = {}) {
   const html = fs.readFileSync(path.join(QUI, "ricevitore.html"), "utf8").replace(/<script src="ricevitore.js"><\/script>/, "");
   const dom = new JSDOM(html, { url: "https://pesix97.github.io/lentoni-dashboard/tasto/ricevitore.html", runScripts: "outside-only" });
   const w = dom.window;
   const chiamate = [];
   const annunci = [];
   const opener = { postMessage: (m, o) => annunci.push([m, o]) };
-  Object.defineProperty(w, "opener", { value: opener });
+  Object.defineProperty(w, "opener", { value: conOpener ? opener : null });
   if (chiave) w.localStorage.setItem("lentoni-tasto-chiave", chiave);
   w.fetch = async (url, opz = {}) => {
     chiamate.push({ url, opz });
     const risp = (status, corpo) => ({ ok: status < 300, status, json: async () => corpo });
     if (url === "../club.json") return risp(200, { attivo: club });
+    if (url.startsWith("https://proclubstracker.com/api/")) {
+      if (fonte === "cors") throw new w.TypeError("Failed to fetch");
+      if (fonte === "403") return risp(403, {});
+      const d = risposta(); delete d.salvato_il; return risp(200, d);
+    }
     if (url.endsWith("?ref=main")) return esistente ? risp(200, { sha: "abc123" }) : risp(404, {});
     if (opz.method === "PUT") return risp(201, {});
     return risp(500, {});
@@ -98,6 +103,24 @@ async function ricevitore({ chiave = "pat-finto", esistente = false } = {}) {
     r.w.document.getElementById("salvaChiave").click();
     await attendi(30);
     ok(r.put().length === 1 && r.put()[0].opz.headers.Authorization === "Bearer pat-nuovo", "salvata la chiave, manda le partite che aspettavano");
+  }
+
+  console.log("Icona sulla home (ricevitore aperto da solo)");
+  {
+    const r = await ricevitore({ conOpener: false, fonte: "ok" });
+    await attendi(40);
+    const f = r.chiamate.find((c) => c.url.startsWith("https://proclubstracker.com/"));
+    ok(f && f.url === "https://proclubstracker.com/api/clubs/" + club.club_id + "?platform=" + club.piattaforma, "chiede alla fonte la richiesta di giro.sh");
+    const corpo = r.put()[0] && JSON.parse(r.put()[0].opz.body);
+    const dec = corpo && JSON.parse(Buffer.from(corpo.content, "base64").toString("utf8"));
+    const atteso = risposta(); delete atteso.salvato_il;
+    ok(dec && JSON.stringify(dec.matches) === JSON.stringify(atteso.matches) && /Z$/.test(dec.salvato_il), "se la fonte risponde, salva le sue partite con l'ora");
+    ok(/^Fatto/.test(r.stato()), "e dice Fatto: «" + r.stato() + "»");
+  }
+  for (const caso of ["cors", "403"]) {
+    const r = await ricevitore({ conOpener: false, fonte: caso });
+    await attendi(40);
+    ok(r.put().length === 0 && /Usa il tasto/.test(r.stato()), "fonte " + caso + ": non salva e rimanda al tasto: «" + r.stato().slice(0, 70) + "…»");
   }
 
   console.log("Segnalibro");

@@ -312,6 +312,10 @@ Regole:
   fine-grained solo su questo repository, con permesso Contents in scrittura. Può modificare
   il sito, quindi non va data a nessuno. La pagina della fonte non la vede mai.
 
+**L'icona sulla home.** `tasto/ricevitore.html` aperta da sola, senza il segnalibro, prova a chiedere
+le partite direttamente alla fonte dal browser di chi la apre. Funziona solo se la fonte lascia
+leggere le sue risposte ad altri siti (CORS); se no lo dice e rimanda al tasto.
+
 Si preme una volta a fine serata, e anche a metà se si giocano più di dieci partite: la fonte
 ne mostra solo le ultime dieci (vedi «Quanto può durare un buco»).
 

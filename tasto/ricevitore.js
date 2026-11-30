@@ -110,6 +110,28 @@ window.addEventListener("message", (e) => {
   manda(msg.dati);
 });
 
+async function prendiDaSola() {
+  scrivi("Prendo le partite da proclubstracker…");
+  const url = ORIGINI[0] + "/api/clubs/" + encodeURIComponent(club.club_id) +
+              "?platform=" + encodeURIComponent(club.piattaforma);
+  let dati;
+  try {
+    const r = await fetch(url, { cache: "no-store" });
+    if (!r.ok) throw new Error("la fonte ha risposto " + r.status);
+    dati = await r.json();
+  } catch (e) {
+    // Un rifiuto CORS arriva come TypeError senza dettagli: il browser non dice di piu'.
+    const perche = e instanceof TypeError ? "proclubstracker non lascia leggere le partite da qui" : e.message;
+    scrivi("Da qui non si può: " + perche + ". Usa il tasto: apri la pagina del club, " +
+           "scrivi «Salva Lentoni» nella barra degli indirizzi e tocca il preferito.", "ko");
+    return;
+  }
+  dati.salvato_il = new Date().toISOString().slice(0, 19) + "Z";
+  const motivo = controlla(dati);
+  if (motivo) { scrivi("Partite scartate: " + motivo + ".", "ko"); return; }
+  await manda(dati);
+}
+
 (async function avvia() {
   try {
     const r = await fetch("../club.json", { cache: "no-store" });
@@ -119,8 +141,10 @@ window.addEventListener("message", (e) => {
     return;
   }
   if (!window.opener) {
-    scrivi("Questa pagina si apre da sola quando premi il tasto sulla pagina del club.");
-    if (!leggiChiave()) sezioneChiave.hidden = false;
+    // Aperta da sola (l'icona sulla schermata home, 30/11/2026): prova a chiedere le partite
+    // direttamente alla fonte, dal browser di chi tocca. Riesce solo se la fonte permette ad
+    // altri siti di leggerla (CORS); se no lo dice e resta il tasto.
+    await prendiDaSola();
     return;
   }
   // Il segnalibro aspetta questo segnale per sapere quale club chiedere: cosi' al cambio di
