@@ -315,6 +315,8 @@ Regole:
 **L'icona sulla home.** `tasto/ricevitore.html` aperta da sola, senza il segnalibro, prova a chiedere
 le partite direttamente alla fonte dal browser di chi la apre. Funziona solo se la fonte lascia
 leggere le sue risposte ad altri siti (CORS); se no lo dice e rimanda al tasto.
+Provato il 30/11/2026 dal telefono di Peppe: la fonte non lo permette, quindi l'icona non
+serve e la pagina d'installazione non la propone più.
 
 Si preme una volta a fine serata, e anche a metà se si giocano più di dieci partite: la fonte
 ne mostra solo le ultime dieci (vedi «Quanto può durare un buco»).
