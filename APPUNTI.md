@@ -39,107 +39,16 @@ riga può restare falsa: sette giorni.
 
 ## Da fare quando capita
 
-**Il tasto: pronto, non pubblicato (30/11/2026).** Dal 29/11 22:13 UTC la fonte risponde 403
+**Il tasto: pubblicato, da installare (30/11/2026).** Dal 29/11 22:13 UTC la fonte risponde 403
 (`x-vercel-mitigated: deny`) a quasi tutti i giri da GitHub: il 30/11 sei prove a mano su
 sei rifiutate, da sei indirizzi diversi, e un solo giro passato (12:31 UTC). Aggirare il
 filtro (indirizzi, intestazioni da browser, giri lanciati da Chrome) è escluso.
 
-Il 30/11 è stata pubblicata solo la parte del ciclo (`tasto.py`, il ramo di riserva in
-`giro.sh`, `arrivi/club.json` fra i percorsi che fanno partire il workflow): finché nessuno
-manda un file non cambia niente. Ricevitore e segnalibro sono in `tasto/` **solo sul PC**, per
-decisione di Peppe: si pubblicano solo se la sera la fonte non passa. In quel caso:
-
-1. pubblicare la cartella `tasto/` (è una pagina, non tocca il ciclo: si può anche di sera);
-2. Peppe crea un token fine-grained solo su questo repository, con **Contents: read and
-   write** (serve la sua password);
-3. Peppe crea un segnalibro con il contenuto di `tasto/segnalibro.txt` come indirizzo, sul
-   telefono e sul PC;
-4. alla prima pressione il ricevitore chiede il token e lo salva;
-5. si guarda il giro partito dal push: commit «(dal tasto)», avviso nel battito, partite contate
-   nell'archivio.
-
-Non verificato: se la CSP di proclubstracker lascia girare un segnalibro (`javascript:`) e aprire
-una finestra. Non la si è potuta leggere da qui; lo dice la prima pressione.
-
-**La tabella diagnostica diceva una cosa falsa: risolto il 01/09/2026.** In README
-c'era scritto che nelle Actions le *righe grigie, cancellate* significano «le uccidiamo
-noi». Era vero prima del 29/08/2026, quando `cancel-in-progress` valeva anche per i cicli
-programmati.
-
-Dopo l'accodamento era **falso e fuorviante**: con quattro cron l'ora contro un ciclo da
-cinque ore, una ventina di cancellazioni per ciclo è il funzionamento normale. Peppe ha
-aperto le Actions il 31/08 durante una serata, ha visto nove righe grigie di fila e si è
-allarmato: giustamente, perché la documentazione gli diceva che era colpa nostra.
-
-La riga è stata corretta in README.md, con una nota che dice il segnale vero: **c'è almeno
-un'esecuzione che sta facendo giri?** Si legge nel battito (`esecuzioni` con evento
-`schedule`), non nelle Actions. Nelle Actions serve semmai il contrario: se NON ci sono
-righe affatto, GitHub non sta lanciando.
-
-**La riga della salute archivio: risolto il 29/08/2026.** Diceva «108 partite archiviate in
-totale» e sotto «ne abbiamo salvate 98 (74%)» senza spiegare perché i due numeri non
-coincidessero, e la domanda di Peppe è stata quella che farebbe chiunque legga.
-
-I numeri erano giusti ed era giusto tenerli separati: le 10 in più sono partite del 4-5
-agosto, già dentro la finestra di EA quando è partito il primo scatto delle 16:39, quindi
-entrate in archivio in regalo. Metterle al numeratore darebbe 108 su 133 (81%) contando
-partite che non sono nel denominatore — un numero gonfiato con partite che nessuno ha dovuto
-salvare. Aggiunta quindi **una riga che lo dice**, senza toccare il calcolo.
-
-La lezione, che vale oltre questo caso: **due numeri veri accostati senza spiegare cosa
-misurano si leggono come un errore.** Il difetto non era nei conti, era nel non dire quale
-domanda risponde ciascuno.
-
-**Le eccezioni di ruolo: risolto, e non più un problema aperto.** Al 21/08 la lista
-`eccezioni_partita` era vuota e il rischio era dimenticarsene. Al 24/08 sono **109**, e
-soprattutto esiste un meccanismo che chiede invece di aspettare:
-
-- `serata.py` raggruppa le partite in serate e mostra la griglia dei ruoli;
-- un'attività pianificata (`lentoni-conferma-serata`) la propone ogni mattina alle 11:03;
-- le serate confermate sono elencate in `serate_confermate` con **quante partite avevano
-  alla conferma**: se EA ne pubblica altre dopo, la serata torna in coda da sola;
-- quelle di cui nessuno ricorda più niente stanno in `serate_chiuse`, lista separata,
-  perché "confermata" e "chiusa senza verifica" non sono la stessa cosa.
-
-Resta vero il principio che ha fatto nascere tutto: segnarsi i fuori ruolo sul momento
-funziona, a distanza di giorni no. Per questo la domanda arriva la mattina dopo.
-
-**Le notifiche del controllo battito: rinunciato.** Il task `lentoni-controllo-battito`
-gira due volte al giorno, alle 09:45 e alle 23:45, ma non manda notifiche. Non è stato possibile attivarle dalla
-sessione che lo ha creato (nata a sua volta da un task pianificato), e da una chat nuova
-il task non risultava nemmeno visibile — anche aprendola dall'app desktop. Il motivo non
-è chiaro e non vale la pena inseguirlo.
-
-Il ripiego funziona benissimo: l'esito resta nella sezione "Scheduled", e il battito è
-consultabile in qualsiasi momento su
-https://github.com/Pesix97/lentoni-dashboard/blob/stato/stato.json — trenta byte che
-dicono se l'automazione è viva.
-
-**Il vecchio task `lentoni-dashboard-update` è in pausa**, sostituito da GitHub Actions. Il
-27/10/2026 si è provato a eliminarlo da una sessione dell'app desktop: l'elenco dei task
-pianificati risultava vuoto, come per le notifiche qui sotto. Va eliminato a mano dalla
-sezione "Scheduled" dell'app.
-Al 24/08 l'automazione ha quattro giorni di funzionamento verificato alle spalle: la rete
-di sicurezza ha esaurito il suo scopo e il task si può eliminare quando capita.
-
-**`domenicocasaburi_nuovo` non esiste: lo inventa un test.** Verificato il 31/08/2026
-interrogando il database — l'id EA 212808697 compare sotto **un nome solo**. L'avviso
-«l'id EA 212808697 compare con più nomi» esce unicamente mentre gira `test_pipeline.py`,
-perché `test_un_cambio_di_nome_viene_segnalato` **fabbrica** un cambio di nome finto: prende
-la prima riga del database, su una copia, e le appiccica `_nuovo`. Quella prima riga è di
-domenico, e da lì il nome che sembra vero.
-
-Quindi: nessun alias da aggiungere, niente da correggere. Chi legge quell'avviso senza sapere
-da dove viene lo scambia per un problema — è successo il 31/08 e di nuovo il 12/11/2026,
-quando è stato riferito a Peppe come un cambio di nome vero. **Dal 12/11/2026 il test cattura
-l'avviso** invece di lasciarlo arrivare a schermo (e controlla che venga davvero stampato):
-se compare, viene dalla generazione vera e va preso sul serio, interrogando il database.
-
-Resta valida la regola per quando capiterà sul serio: se qualcuno ricompare con un gamertag
-nuovo e lo stesso id EA, è la stessa persona e si aggiunge la coppia in `NAME_ALIASES` dentro
-`ingest.py`. Per domenico vale in ogni caso: comunque si chiami, è sempre domenico.
-
----
+Il tasto è online, con la cartella `tasto/`. Resta da fare, a Peppe: aprire
+`https://pesix97.github.io/lentoni-dashboard/tasto/installa.html`, creare la chiave dal link,
+trascinare il bottone nei preferiti, premerlo una volta sulla pagina del club e incollare la
+chiave. La prima pressione è anche la prova: non si sa ancora se la CSP di proclubstracker
+lascia girare un segnalibro (`javascript:`) e aprire una finestra.
 
 ## Programmato per settembre
 

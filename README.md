@@ -317,8 +317,9 @@ ne mostra solo le ultime dieci (vedi «Quanto può durare un buco»).
 
 `tasto/` contiene ricevitore, segnalibro leggibile (`segnalibro.js`), la riga da incollare
 (`segnalibro.txt`, rigenerata da `node tasto/fai_segnalibro.js`) e la sua prova in jsdom
-(`node tasto/test_tasto.js`). Al 30/11/2026 la cartella esiste solo in locale, non nel
-repository: vedi APPUNTI, «Il tasto: pronto, non pubblicato».
+(`node tasto/test_tasto.js`). Si installa da `tasto/installa.html`, pubblicata con il sito:
+un link apre GitHub con la chiave già compilata (si sceglie solo il repository) e un bottone
+si trascina nei preferiti.
 
 ### Perché proclubstracker e non EA direttamente
 

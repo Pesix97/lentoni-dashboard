@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self' https://api.github.com; base-uri 'none'; form-action 'none'">
+<meta name="robots" content="noindex">
+<title>Salva Lentoni</title>
+<link rel="stylesheet" href="ricevitore.css">
+</head>
+<body>
+<main>
+  <h1>Salva Lentoni</h1>
+  <p id="stato">In attesa delle partite dalla pagina del club…</p>
+  <section id="chiave" hidden>
+    <p>Prima volta su questo dispositivo: incolla la chiave GitHub del tasto. Resta salvata qui.</p>
+    <input id="campoChiave" type="password" autocomplete="off" placeholder="github_pat_…">
+    <button id="salvaChiave" type="button">Salva la chiave</button>
+  </section>
+  <p class="piccolo"><button id="dimentica" type="button">Dimentica la chiave su questo dispositivo</button></p>
+</main>
+<script src="ricevitore.js"></script>
+</body>
+</html>

@@ -1,0 +1,17 @@
+:root { --sfondo: #f6f7f9; --testo: #15181d; --tenue: #5b6470; --ok: #1a7f37; --ko: #c62828; --bordo: #d0d5dc; }
+@media (prefers-color-scheme: dark) {
+  :root { --sfondo: #111418; --testo: #e7eaee; --tenue: #9aa4b1; --ok: #4ac26b; --ko: #ff6b6b; --bordo: #2c323a; }
+}
+body { margin: 0; background: var(--sfondo); color: var(--testo); font: 17px/1.5 system-ui, sans-serif; }
+main { max-width: 32rem; margin: 0 auto; padding: 24px 16px; }
+h1 { font-size: 1.4rem; margin: 0 0 16px; }
+#stato { font-size: 1.1rem; }
+#stato.ok { color: var(--ok); }
+#stato.ko { color: var(--ko); }
+input { width: 100%; box-sizing: border-box; padding: 10px; font: inherit; border: 1px solid var(--bordo); border-radius: 8px; background: transparent; color: inherit; }
+button { margin-top: 10px; padding: 10px 14px; font: inherit; border-radius: 8px; border: 1px solid var(--bordo); background: transparent; color: inherit; }
+.piccolo { margin-top: 32px; color: var(--tenue); font-size: .85rem; }
+.piccolo button { font-size: .85rem; }
+h2 { font-size: 1.05rem; margin: 24px 0 6px; }
+a { color: inherit; }
+.bottone { display: inline-block; padding: 12px 16px; border-radius: 10px; border: 1px solid var(--bordo); text-decoration: none; font-weight: 600; }
