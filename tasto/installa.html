@@ -12,17 +12,20 @@
 <main>
   <h1>Installa il tasto</h1>
 
-  <h2>1. La chiave</h2>
-  <p><a class="bottone" href="https://github.com/settings/personal-access-tokens/new?name=Tasto+Lentoni&description=Salva+le+partite+dal+tasto+Salva+Lentoni&target_name=Pesix97&expires_in=366&contents=write" target="_blank" rel="noopener">Apri GitHub con la chiave già compilata</a></p>
-  <p>Su GitHub fai una cosa sola: in <b>Repository access</b> scegli <b>Only select repositories</b> → <b>lentoni-dashboard</b>. Poi <b>Generate token</b> e copia la chiave.</p>
+  <h2>Dal telefono (Chrome)</h2>
+  <p><b>1.</b> Tocca questo bottone: copia il tasto.</p>
+  <p><button id="copia" type="button" class="bottone">Copia il tasto</button> <span id="copiato"></span></p>
+  <p><b>2.</b> Ora salva questa pagina nei preferiti: menu <b>⋮</b> in alto a destra → stellina <b>☆</b>. In basso compare <b>Modifica</b>: toccalo.</p>
+  <p><b>3.</b> Nel campo <b>Nome</b> scrivi <b>Salva Lentoni</b>. Nel campo <b>URL</b> cancella tutto e incolla (tieni premuto → Incolla). Torna indietro: è salvato.</p>
+  <p><b>4.</b> Tocca questo link, crea la chiave e copiala:<br>
+  <a class="bottone" href="https://github.com/settings/personal-access-tokens/new?name=Tasto+Lentoni&description=Salva+le+partite+dal+tasto+Salva+Lentoni&target_name=Pesix97&expires_in=366&contents=write" target="_blank" rel="noopener">Crea la chiave su GitHub</a><br>
+  Su GitHub scegli solo <b>Only select repositories</b> → <b>lentoni-dashboard</b>, poi <b>Generate token</b> in fondo, poi l'icona per copiare.</p>
+  <p><b>5.</b> Apri la pagina del club su proclubstracker, come fai sempre. Tocca la barra degli indirizzi, scrivi <b>Salva Lentoni</b> e tocca il preferito con la stellina che compare sotto.</p>
+  <p><b>6.</b> Si apre una pagina che chiede la chiave: incollala e tocca <b>Salva la chiave</b>. Deve scrivere <b>Fatto: … partite salvate</b>.</p>
+  <p>Da qui in poi serve solo il passo 5.</p>
 
-  <h2>2. Il tasto</h2>
-  <p><a id="segnalibro" class="bottone" href="#">Salva Lentoni</a></p>
-  <p><b>PC:</b> trascina il bottone qui sopra nella barra dei preferiti. Se Chrome è sincronizzato, compare anche sul telefono.</p>
-  <p><b>Telefono:</b> sulla pagina del club scrivi <b>Salva Lentoni</b> nella barra degli indirizzi e tocca il preferito che compare.</p>
-
-  <h2>3. Prova</h2>
-  <p>Apri la pagina del club su proclubstracker e premi il tasto. Alla prima volta su ogni dispositivo ti chiede la chiave: incollala. Puoi provarlo anche adesso, perché manda partite già in archivio e non sporca niente.</p>
+  <h2>Dal PC</h2>
+  <p>Trascina questo bottone nella barra dei preferiti: <a id="segnalibro" class="bottone" href="#">Salva Lentoni</a>. Poi fai i passi 4, 5 e 6, ma al passo 5 clicchi il preferito nella barra.</p>
 </main>
 <script src="installa.js"></script>
 </body>
