@@ -117,21 +117,33 @@ echo "--- giro delle $(date -u '+%H:%M:%S') UTC ---"
 # quello corto "Mozilla/5.0" e 200 a questo. Lo stesso valore e' in avversari.py (lo controlla
 # test_pipeline). Se torna il 403 anche con questo, prima prova: un Chrome piu' recente.
 UA_FONTE='Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36'
+# Le partite mandate dal tasto (30/11/2026), vedi tasto.py e README «Il tasto». Si usano
+# SOLO se la fonte non risponde: se risponde vince lei, che e' piu' fresca.
+ARRIVO_TASTO="arrivi/club.json"
+# Dove finisce la risposta: variabile solo perche' il test di TestTasto possa eseguire
+# davvero questo script (su Windows python3 non vede /tmp di bash). Sul runner e' /tmp.
+export RISPOSTA_FONTE="${RISPOSTA_FONTE:-/tmp/club.json}"
+DAL_TASTO=""
 if ! curl -sS --fail --max-time "$ATTESA_FONTE" -H "User-Agent: $UA_FONTE" \
      "https://proclubstracker.com/api/clubs/${CLUB_ID}?platform=${PIATTAFORMA}" \
-     -o /tmp/club.json; then
-  # La fonte e' un progetto amatoriale di una persona: il 23/08/2026 il principale sito
-  # alternativo rispondeva 500 su ogni pagina, homepage compresa. Un giorno capitera' a
-  # questa. Il giro deve uscire, ma lasciando detto perche', altrimenti "fonte caduta" e
-  # "non abbiamo giocato" sono indistinguibili.
-  echo "  fonte non raggiungibile, salto questo giro"
-  scrivi_battito irraggiungibile
-  exit 0
+     -o "$RISPOSTA_FONTE"; then
+  if python3 tasto.py "$ARRIVO_TASTO" "$RISPOSTA_FONTE" "$CLUB_ID" "$PIATTAFORMA"; then
+    DAL_TASTO="si"
+    echo "  fonte non raggiungibile: uso le partite mandate dal tasto"
+  else
+    # La fonte e' un progetto amatoriale di una persona: il 23/08/2026 il principale sito
+    # alternativo rispondeva 500 su ogni pagina, homepage compresa. Un giorno capitera' a
+    # questa. Il giro deve uscire, ma lasciando detto perche', altrimenti "fonte caduta" e
+    # "non abbiamo giocato" sono indistinguibili.
+    echo "  fonte non raggiungibile, salto questo giro"
+    scrivi_battito irraggiungibile
+    exit 0
+  fi
 fi
 
 python3 - <<'PY' || { echo "  JSON inatteso, salto questo giro"; scrivi_battito ok "json inatteso"; exit 0; }
-import json, pathlib
-j = json.load(open('/tmp/club.json'))
+import json, os, pathlib
+j = json.load(open(os.environ['RISPOSTA_FONTE']))
 raw = pathlib.Path('raw'); raw.mkdir(exist_ok=True)
 scrivi = lambda n, o: (raw / n).write_text(json.dumps(o, ensure_ascii=False))
 scrivi('overall_stats.json',    [j['overallStats']])
@@ -148,6 +160,20 @@ python3 ingest.py --raw-dir raw --db lentoni.db || { echo "  ingest fallito, sal
 # frase finisce nel battito (campo `avvisi`) e il controllo del battito la porta a Peppe.
 # Se il controllo non riesce a girare, nessun avviso: non deve mai fermare l'archiviazione.
 BATTITO_AVVISI=$(python3 ruoli.py --avvisi --db lentoni.db 2>/dev/null || true)
+# Il file del tasto, una volta archiviato, si toglie dal repository - anche quando ha vinto
+# la fonte, perche' a quel punto e' vecchio. Se restasse, ogni giro con la fonte muta lo
+# rileggerebbe e il battito direbbe "ok" per sempre, nascondendo il guasto. La rimozione
+# entra nel commit di questo giro: e' una modifica in staging, quindi il commit c'e' sempre.
+if [ -e "$ARRIVO_TASTO" ]; then
+  git rm -q "$ARRIVO_TASTO" 2>/dev/null || rm -f "$ARRIVO_TASTO"
+fi
+# Partite arrivate dal tasto: per il battito la fonte e' "ok" (le partite sono entrate e
+# l'allarme non deve suonare), ma lo dice come avviso, cosi' resta visibile che il ciclo da
+# solo non passa.
+if [ -n "$DAL_TASTO" ]; then
+  BATTITO_AVVISI="${BATTITO_AVVISI:+$BATTITO_AVVISI
+}partite arrivate dal tasto: la fonte non risponde al ciclo"
+fi
 export BATTITO_AVVISI
 [ -n "$BATTITO_AVVISI" ] && echo "  AVVISO: $BATTITO_AVVISI"
 # Sotto `timeout` perche' e' l'unico passo che puo' dilatarsi senza limite: dieci
@@ -296,7 +322,7 @@ else
   # ogni giro significherebbe un commit ogni venti minuti anche senza aver giocato.
   python3 -c "import sqlite3; c=sqlite3.connect('lentoni.db'); c.execute('VACUUM'); c.close()" || true
   git add lentoni.db
-  git commit -q -m "Aggiornamento automatico $(date -u '+%Y-%m-%d %H:%M') UTC${SOLO_DATABASE:+ (solo database: $MOTIVO_SOLO_DB)}${ARCHIVIO_GUASTI:+ (archivio escluso: $ARCHIVIO_GUASTI)}"
+  git commit -q -m "Aggiornamento automatico $(date -u '+%Y-%m-%d %H:%M') UTC${DAL_TASTO:+ (dal tasto)}${SOLO_DATABASE:+ (solo database: $MOTIVO_SOLO_DB)}${ARCHIVIO_GUASTI:+ (archivio escluso: $ARCHIVIO_GUASTI)}"
   if ! git push -q origin HEAD:main 2>/dev/null; then
     echo "  push respinto, riprovo dopo un rebase"
     git pull -q --rebase origin main && git push -q origin HEAD:main && echo "  pubblicato al secondo tentativo"

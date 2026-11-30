@@ -39,6 +39,28 @@ riga può restare falsa: sette giorni.
 
 ## Da fare quando capita
 
+**Il tasto: pronto, non pubblicato (30/11/2026).** Dal 29/11 22:13 UTC la fonte risponde 403
+(`x-vercel-mitigated: deny`) a quasi tutti i giri da GitHub: il 30/11 sei prove a mano su
+sei rifiutate, da sei indirizzi diversi, e un solo giro passato (12:31 UTC). Aggirare il
+filtro (indirizzi, intestazioni da browser, giri lanciati da Chrome) è escluso.
+
+Il 30/11 è stata pubblicata solo la parte del ciclo (`tasto.py`, il ramo di riserva in
+`giro.sh`, `arrivi/club.json` fra i percorsi che fanno partire il workflow): finché nessuno
+manda un file non cambia niente. Ricevitore e segnalibro sono in `tasto/` **solo sul PC**, per
+decisione di Peppe: si pubblicano solo se la sera la fonte non passa. In quel caso:
+
+1. pubblicare la cartella `tasto/` (è una pagina, non tocca il ciclo: si può anche di sera);
+2. Peppe crea un token fine-grained solo su questo repository, con **Contents: read and
+   write** (serve la sua password);
+3. Peppe crea un segnalibro con il contenuto di `tasto/segnalibro.txt` come indirizzo, sul
+   telefono e sul PC;
+4. alla prima pressione il ricevitore chiede il token e lo salva;
+5. si guarda il giro partito dal push: commit «(dal tasto)», avviso nel battito, partite contate
+   nell'archivio.
+
+Non verificato: se la CSP di proclubstracker lascia girare un segnalibro (`javascript:`) e aprire
+una finestra. Non la si è potuta leggere da qui; lo dice la prima pressione.
+
 **La tabella diagnostica diceva una cosa falsa: risolto il 01/09/2026.** In README
 c'era scritto che nelle Actions le *righe grigie, cancellate* significano «le uccidiamo
 noi». Era vero prima del 29/08/2026, quando `cancel-in-progress` valeva anche per i cicli

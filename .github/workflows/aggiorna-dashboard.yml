@@ -42,6 +42,9 @@ on:
       - 'avversari.py'
       - 'club.json'
       - 'raw/club_search.json'
+      # Il tasto (30/11/2026): quando Peppe manda le partite dal browser, il giro parte
+      # subito invece di aspettare il prossimo cron. Vedi tasto.py.
+      - 'arrivi/club.json'
 
 # Due gruppi distinti, ed e' una correzione nata da una misura: dei 28 push fatti il
 # 23/08/2026, dodici sono stati seguiti da oltre venticinque minuti senza un giro

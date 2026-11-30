@@ -2862,5 +2862,131 @@ class TestAllarme(unittest.TestCase):
                 if v is not None:
                     os.environ[k] = v
 
+class TestTasto(unittest.TestCase):
+    """Le partite mandate dal tasto (tasto.py, 30/11/2026): la riserva quando la fonte
+    respinge il ciclo. Due parti: cosa tasto.py accetta, e cosa fa giro.sh nei tre casi
+    (fonte muta con file, fonte muta senza file, fonte viva con file) - eseguito davvero,
+    in una cartella finta con un remoto finto, non letto come testo."""
+
+    def _risposta(self, partita, club=18510, piattaforma="common-gen5"):
+        return {"clubId": club, "platform": piattaforma, "overallStats": {"skillRating": "1500"},
+                "memberStats": {"members": []}, "clubInfoData": {str(club): {"name": "Lentoni"}},
+                "matches": {"league": [{"matchId": partita}], "playoff": [], "friendly": []},
+                "salvato_il": "2026-11-30T23:00:00Z"}
+
+    # --- tasto.py da solo -------------------------------------------------------------
+
+    def test_accetta_la_risposta_del_club_attivo(self):
+        import tasto
+        self.assertIsNone(tasto.controlla(self._risposta("x"), 18510, "common-gen5"))
+
+    def test_scarta_un_altro_club_o_un_altra_piattaforma(self):
+        # Il caso che conta: il segnalibro scritto per FC 27 premuto dopo il passaggio a un
+        # titolo nuovo. Le partite di un club diverso non devono mescolarsi in silenzio.
+        import tasto
+        # clubInfoData contiene anche il club attivo: cosi' lo scarto deve venire dal clubId,
+        # non dal controllo sui dati del club (che da solo faceva passare questo test).
+        r = self._risposta("x", club=2703620)
+        r["clubInfoData"]["18510"] = {}
+        self.assertIn("del club 2703620", tasto.controlla(r, 18510, "common-gen5"))
+        self.assertIn("piattaforma", tasto.controlla(self._risposta("x", piattaforma="ps5"), 18510, "common-gen5"))
+
+    def test_scarta_una_risposta_monca(self):
+        import tasto
+        r = self._risposta("x")
+        del r["memberStats"]
+        self.assertIn("memberStats", tasto.controlla(r, 18510, "common-gen5"))
+        self.assertIsNotNone(tasto.controlla({"error": "Forbidden"}, 18510, "common-gen5"))
+        self.assertIsNotNone(tasto.controlla([], 18510, "common-gen5"))
+
+    # --- giro.sh eseguito davvero -----------------------------------------------------
+
+    STUB_INGEST = (
+        "import json,sys\n"
+        "m=json.load(open('raw/matches_league.json'))\n"
+        "open('ingest_log','a').write(','.join(x['matchId'] for x in m)+'\\n')\n"
+        "open('lentoni.db','ab').write(b'')\n"
+        "import sqlite3;c=sqlite3.connect('lentoni.db');c.execute('insert into matches values (?)',(m[0]['matchId'],));c.commit()\n")
+    STUB_BATTITO = (
+        "import os,sys\n"
+        "open('battito_log','a').write(' '.join(sys.argv[1:2])+' | '+os.environ.get('BATTITO_AVVISI','').replace(chr(10),' / ')+'\\n')\n"
+        "sys.stdin.read();print('{}')\n")
+    STUB_PAGINA = (
+        "open('index.html','w').write('<section id=\"a\"></section> \"skill_rating\": 5 '"
+        "+' '.join(['id=\"forza\"','Reparto per reparto','id=\"historyRange\"','id=\"serateFiltri\"',"
+        "'id=\"diagnosiTabella\"','id=\"ossConfronto\"','id=\"wrappedGrid\"','id=\"pitchField\"']))\n")
+    FINTO_CURL = (
+        "#!/usr/bin/env bash\n"
+        "[ \"$FINTA_FONTE\" = 403 ] && { echo 'curl: (22) 403' >&2; exit 22; }\n"
+        "while [ $# -gt 0 ]; do [ \"$1\" = -o ] && { cp \"$FONTE_JSON\" \"$2\"; exit 0; }; shift; done\n"
+        "exit 0\n")
+
+    def _giro(self, fonte_viva, file_del_tasto):
+        bash = shutil.which("bash")
+        if not bash:
+            self.skipTest("bash non disponibile")
+        cartella = Path(tempfile.mkdtemp())
+        self.addCleanup(shutil.rmtree, cartella, True)
+        remoto, lavoro, bin_ = cartella / "remoto.git", cartella / "w", cartella / "bin"
+        bin_.mkdir()
+        (bin_ / "curl").write_text(self.FINTO_CURL, encoding="utf-8", newline="\n")
+        (bin_ / "curl").chmod(0o755)
+        (cartella / "fonte.json").write_text(json.dumps(self._risposta("dalla-fonte")), encoding="utf-8")
+        g = lambda *a, cwd=lavoro: subprocess.run(["git", *a], cwd=cwd, check=True,
+                                                  capture_output=True, text=True).stdout
+        g("init", "-q", "--bare", str(remoto), cwd=cartella)
+        g("init", "-q", "-b", "main", str(lavoro), cwd=cartella)
+        g("config", "user.name", "prova"); g("config", "user.email", "prova@example.invalid")
+        g("remote", "add", "origin", str(remoto))
+        for nome in ("giro.sh", "tasto.py", "club.json"):
+            shutil.copy(QUI / nome, lavoro / nome)
+        stub = {"ingest.py": self.STUB_INGEST, "battito.py": self.STUB_BATTITO,
+                "generate_dashboard.py": self.STUB_PAGINA, "allarme.py": "", "ruoli.py": "",
+                "avversari.py": "", "controllo_dati.py": ""}
+        for nome, testo in stub.items():
+            (lavoro / nome).write_text(testo, encoding="utf-8")
+        (lavoro / "modello").mkdir()
+        (lavoro / "modello" / "pagina.html").write_text('<section id="a">', encoding="utf-8")
+        c = sqlite3.connect(lavoro / "lentoni.db"); c.execute("create table matches (id text)"); c.commit(); c.close()
+        (lavoro / ".gitignore").write_text("ingest_log\nbattito_log\nraw/\n", encoding="utf-8")
+        if file_del_tasto:
+            (lavoro / "arrivi").mkdir()
+            (lavoro / "arrivi" / "club.json").write_text(json.dumps(self._risposta("dal-tasto")), encoding="utf-8")
+        g("add", "-A"); g("commit", "-q", "-m", "inizio"); g("push", "-q", "origin", "main")
+        import os
+        env = dict(os.environ, PATH=str(bin_) + os.pathsep + os.environ.get("PATH", ""),
+                   FONTE_JSON=str(cartella / "fonte.json"), FINTA_FONTE="" if fonte_viva else "403",
+                   RISPOSTA_FONTE="risposta_fonte.json")
+        env.pop("BATTITO_AVVISI", None)
+        uscita = subprocess.run([bash, "giro.sh"], cwd=lavoro, env=env, capture_output=True,
+                                text=True, timeout=120)
+        self.assertEqual(uscita.returncode, 0, uscita.stdout + uscita.stderr)
+        leggi = lambda n: (lavoro / n).read_text(encoding="utf-8") if (lavoro / n).exists() else ""
+        sul_remoto = g("ls-tree", "-r", "--name-only", "main", cwd=remoto)
+        messaggio = g("log", "-1", "--format=%s", "main", cwd=remoto).strip()
+        return leggi("ingest_log"), leggi("battito_log"), sul_remoto, messaggio, uscita.stdout
+
+    def test_fonte_muta_e_file_del_tasto_archivia_il_file_e_lo_toglie(self):
+        ingest, battito, remoto, messaggio, log = self._giro(fonte_viva=False, file_del_tasto=True)
+        self.assertEqual(ingest.strip(), "dal-tasto", log)
+        self.assertNotIn("arrivi/club.json", remoto, "il file del tasto deve sparire dal repository")
+        self.assertIn("(dal tasto)", messaggio)
+        self.assertTrue(battito.startswith("ok |"), battito)
+        self.assertIn("tasto", battito)
+
+    def test_fonte_muta_senza_file_resta_irraggiungibile(self):
+        ingest, battito, remoto, messaggio, log = self._giro(fonte_viva=False, file_del_tasto=False)
+        self.assertEqual(ingest, "", log)
+        self.assertTrue(battito.startswith("irraggiungibile"), battito)
+        self.assertEqual(messaggio, "inizio")
+
+    def test_fonte_viva_vince_sul_file_e_il_file_vecchio_sparisce(self):
+        ingest, battito, remoto, messaggio, log = self._giro(fonte_viva=True, file_del_tasto=True)
+        self.assertEqual(ingest.strip(), "dalla-fonte", log)
+        self.assertNotIn("arrivi/club.json", remoto)
+        self.assertNotIn("dal tasto", messaggio)
+        self.assertNotIn("tasto", battito)
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)
