@@ -3907,8 +3907,146 @@ function indiceMostrato(e){ return e.fallback || e.scoreScala === undefined ? e.
   `).join("");
 })();
 
+// ---- Dati squadra (01/12/2026) ----
+// La scheda di un giocatore rifatta per la squadra intera: le pagelle di tutti sommate,
+// partita per partita. Tiri, passaggi e contrasti sono dei giocatori veri (EA non conta la
+// CPU, ne' per noi ne' per loro); i gol sono quelli della partita. Vedi README, «Dati squadra».
+// I conti stanno in squadraConti(), separati dal disegno; test_squadra.js li rifa' da capo
+// partendo dalle partite e confronta con quel che la pagina stampa.
+function squadraPartite(periodo){
+  const tutte = DATA.matches || [];   // gia' dalla piu' recente
+  if(periodo === "dieci") return tutte.slice(0, 10);
+  if(periodo === "mese"){
+    // Trenta giorni contati dall'ultima partita, non da oggi: su un titolo chiuso "da oggi"
+    // darebbe sempre zero.
+    const ultima = tutte.length ? (tutte[0].ts || 0) : 0;
+    return tutte.filter(m => (m.ts || 0) > ultima - 30 * 86400);
+  }
+  return tutte.slice();
+}
+function squadraConti(partite){
+  const somma = (lista, f) => lista.reduce((t, x) => t + (Number(f(x)) || 0), 0);
+  const pagelle = partite.flatMap(m => DATA.matchPlayers[m.match_id] || []);
+  const voti = pagelle.map(p => p.rating).filter(v => v > 0);
+  const conAvv = partite.filter(m => m.opp_players != null && m.opp_shots != null);
+  const pagelleAvv = conAvv.flatMap(m => DATA.matchPlayers[m.match_id] || []);
+  return {
+    partite: partite.length,
+    vinte: partite.filter(m => m.win).length,
+    pari: partite.filter(m => m.tie).length,
+    perse: partite.filter(m => !m.win && !m.tie).length,
+    golFatti: somma(partite, m => m.goals_for),
+    golSubiti: somma(partite, m => m.goals_against),
+    golGiocatori: somma(pagelle, p => p.goals),
+    assist: somma(pagelle, p => p.assists),
+    tiri: somma(pagelle, p => p.shots),
+    passaggiRiusciti: somma(pagelle, p => p.passes_made),
+    passaggiTentati: somma(pagelle, p => p.pass_attempts),
+    contrastiRiusciti: somma(pagelle, p => p.tackles_made),
+    contrastiTentati: somma(pagelle, p => p.tackle_attempts),
+    parate: somma(pagelle, p => p.saves),
+    rossi: somma(pagelle, p => p.red_cards),
+    inviolate: partite.filter(m => (m.goals_against || 0) === 0).length,
+    mediaVoto: voti.length ? somma(voti, v => v) / voti.length : null,
+    // Noi contro loro: solo le partite con i totali dell'avversario, per tutte e due le parti.
+    confronto: {
+      partite: conAvv.length,
+      noi: {
+        giocatori: somma(conAvv, m => m.own_players), gol: somma(conAvv, m => m.goals_for),
+        tiri: somma(pagelleAvv, p => p.shots),
+        passaggiRiusciti: somma(pagelleAvv, p => p.passes_made), passaggiTentati: somma(pagelleAvv, p => p.pass_attempts),
+        contrastiRiusciti: somma(pagelleAvv, p => p.tackles_made), contrastiTentati: somma(pagelleAvv, p => p.tackle_attempts),
+      },
+      loro: {
+        giocatori: somma(conAvv, m => m.opp_players), gol: somma(conAvv, m => m.goals_against),
+        tiri: somma(conAvv, m => m.opp_shots),
+        passaggiRiusciti: somma(conAvv, m => m.opp_passes_made), passaggiTentati: somma(conAvv, m => m.opp_pass_attempts),
+        contrastiRiusciti: somma(conAvv, m => m.opp_tackles_made), contrastiTentati: somma(conAvv, m => m.opp_tackle_attempts),
+      },
+    },
+  };
+}
+function squadraPct(parte, tutto){ return tutto > 0 ? (100 * parte / tutto).toFixed(1) + "%" : "-"; }
+function squadraMedia(tot, n){ return n > 0 ? (tot / n).toFixed(1) : "-"; }
+(function renderSquadra(){
+  const schedaEl = document.getElementById("squadraScheda");
+  if(!schedaEl) return;
+  const filtro = document.getElementById("squadraFiltro");
+  function disegna(periodo){
+    const partite = squadraPartite(periodo);
+    const c = squadraConti(partite);
+    const n = c.partite;
+    if(n === 0){
+      schedaEl.innerHTML = '<div class="empty">Nessuna partita in questo periodo.</div>';
+    } else {
+      const voci = [
+        ["Partite", n],
+        ["Bilancio", `${c.vinte}V ${c.pari}P ${c.perse}S`],
+        ["% vittorie", squadraPct(c.vinte, n)],
+        ["Media voto", c.mediaVoto == null ? "-" : c.mediaVoto.toFixed(2)],
+        ["Gol fatti", `${c.golFatti} · ${squadraMedia(c.golFatti, n)} a partita`],
+        ["Gol subiti", `${c.golSubiti} · ${squadraMedia(c.golSubiti, n)} a partita`],
+        ["Assist", `${c.assist} · ${squadraPct(c.assist, c.golGiocatori)} dei gol`],
+        ["Tiri a partita", squadraMedia(c.tiri, n)],
+        ["% tiri in gol", squadraPct(c.golFatti, c.tiri)],
+        ["Passaggi riusciti a partita", squadraMedia(c.passaggiRiusciti, n)],
+        ["Passaggi tentati a partita", squadraMedia(c.passaggiTentati, n)],
+        ["% passaggi", squadraPct(c.passaggiRiusciti, c.passaggiTentati)],
+        ["Contrasti riusciti a partita", squadraMedia(c.contrastiRiusciti, n)],
+        ["% contrasti", squadraPct(c.contrastiRiusciti, c.contrastiTentati)],
+        ["Porta inviolata", `${c.inviolate} · ${squadraPct(c.inviolate, n)}`],
+        ["Parate (portiere vero)", c.parate],
+        ["Cartellini rossi", c.rossi],
+      ];
+      schedaEl.innerHTML = voci.map(([k, v]) =>
+        `<div class="wrapped-card" data-voce="${k}"><div class="label">${k}</div><div class="value">${v}</div></div>`).join("");
+    }
+
+    const cf = c.confronto, noi = cf.noi, loro = cf.loro, k = cf.partite;
+    document.getElementById("squadraConfrontoSub").textContent = k === n
+      ? `su ${k} partite`
+      : `su ${k} partite di ${n}: nelle altre EA non ha mandato i numeri dell'avversario`;
+    const righe = [
+      ["Giocatori veri in campo", squadraMedia(noi.giocatori, k), squadraMedia(loro.giocatori, k)],
+      ["Gol a partita", squadraMedia(noi.gol, k), squadraMedia(loro.gol, k)],
+      ["Tiri a partita", squadraMedia(noi.tiri, k), squadraMedia(loro.tiri, k)],
+      ["% tiri in gol", squadraPct(noi.gol, noi.tiri), squadraPct(loro.gol, loro.tiri)],
+      ["Passaggi riusciti a partita", squadraMedia(noi.passaggiRiusciti, k), squadraMedia(loro.passaggiRiusciti, k)],
+      ["% passaggi", squadraPct(noi.passaggiRiusciti, noi.passaggiTentati), squadraPct(loro.passaggiRiusciti, loro.passaggiTentati)],
+      ["Contrasti riusciti a partita", squadraMedia(noi.contrastiRiusciti, k), squadraMedia(loro.contrastiRiusciti, k)],
+      ["% contrasti", squadraPct(noi.contrastiRiusciti, noi.contrastiTentati), squadraPct(loro.contrastiRiusciti, loro.contrastiTentati)],
+    ];
+    document.querySelector("#squadraConfronto tbody").innerHTML = k === 0
+      ? '<tr><td colspan="3" class="empty">Nessuna partita con i numeri dell\'avversario in questo periodo.</td></tr>'
+      : righe.map(([voce, a, b]) => `<tr data-voce="${voce}"><td>${voce}</td><td>${a}</td><td>${b}</td></tr>`).join("");
+  }
+  filtro.addEventListener("click", (e) => {
+    const b = e.target.closest("[data-periodo]");
+    if(!b) return;
+    filtro.querySelectorAll("[data-periodo]").forEach(x => {
+      const si = x === b;
+      x.classList.toggle("active", si);
+      x.setAttribute("aria-selected", si ? "true" : "false");
+    });
+    disegna(b.dataset.periodo);
+  });
+  disegna("tutte");
+
+  // Carriera della squadra: calcolata in Python su tutti i titoli (questa pagina ha le
+  // partite del suo titolo soltanto).
+  const carr = (DATA.carriera && DATA.carriera.squadra) || [];
+  document.querySelector("#squadraCarriera tbody").innerHTML = carr.length === 0
+    ? '<tr><td colspan="9" class="empty">Nessun titolo con partite archiviate.</td></tr>'
+    : carr.map(t => `<tr data-titolo="${escHtml(t.titolo)}">
+        <td>${escHtml(t.titolo)}</td><td>${t.partite}</td><td>${t.vinte}-${t.pari}-${t.perse}</td>
+        <td>${squadraPct(t.vinte, t.partite)}</td>
+        <td>${squadraMedia(t.gol_fatti, t.partite)}</td><td>${squadraMedia(t.gol_subiti, t.partite)}</td>
+        <td>${squadraPct(t.gol_fatti, t.tiri)}</td><td>${squadraPct(t.passaggi_riusciti, t.passaggi_tentati)}</td>
+        <td>${t.media_voto == null ? "-" : t.media_voto.toFixed(2)}</td></tr>`).join("");
+})();
+
 // ---- Distribuzione risultati per margine di gol ----
-disegnaQuando("riepilogo", function renderResultsDistribution(){
+disegnaQuando("squadra", function renderResultsDistribution(){
   const ctx = document.getElementById("chartResultsDist");
   const matches = DATA.matches || [];
   if(matches.length === 0){
@@ -5414,7 +5552,7 @@ const PAGE_MAP = {
   homeTabs: "home", resoconto: "home", overview: "home", novita: "home", meseAnnuncio: "home", forma: "home", andamento: "home", condividi: "home",
   giocatori: "giocatori", carriera: "carriera", record: "record", mese: "potm",
   forza: "forza", formazione: "formazione",
-  riepilogo: "riepilogo", avversari: "avversari", diagnosi: "diagnosi",
+  riepilogo: "squadra", avversari: "avversari", diagnosi: "diagnosi",
   osservatore: "osservatore", serate: "serate", partite: "partite",
   pagellone: "pagellone",
 };
@@ -5423,6 +5561,7 @@ const PAGE_MAP = {
 const PAGINE_TRASLOCATE = {
   rosa: "giocatori", classifiche: "giocatori", h2h: "giocatori",
   crescita: "giocatori",   // la sezione Crescita non esiste piu': i suoi dati stanno in tabella
+  riepilogo: "squadra",    // 01/12/2026: Riepilogo e' diventato la parte bassa di Dati squadra
 };
 
 // Icone a tratto (stesso disegno ovunque: barra laterale, barra in basso, menu "Altro").
@@ -5434,6 +5573,7 @@ const PAGES = [
   { key: "partite", label: "Partite", gruppo: "Squadra", tab: true, d: "M5 5h14a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2zM3 10h18M8 3v4M16 3v4" },
   { key: "serate", label: "Serate", gruppo: "Squadra", tab: true, d: "M20 14.5A8 8 0 0 1 9.5 4 8 8 0 1 0 20 14.5z" },
   { key: "avversari", label: "Avversari", gruppo: "Squadra", d: "M4 8h13l-3.5-3.5M20 16H7l3.5 3.5" },
+  { key: "squadra", label: "Dati squadra", gruppo: "Squadra", d: "M4 20V10M10 20V4M16 20v-8M22 20H2" },
   { key: "record", label: "Record", gruppo: "Squadra", d: "M8 4h8v5a4 4 0 0 1-8 0V4zM8 6H4v1a4 4 0 0 0 4 4M16 6h4v1a4 4 0 0 1-4 4M12 13v4M8 20h8" },
   { key: "giocatori", label: "Giocatori", gruppo: "Giocatori", tab: true, d: "M9 11.5a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7zM2.5 20a6.5 6.5 0 0 1 13 0M16 4.8a3.5 3.5 0 0 1 0 6.4M18 14.2a6.5 6.5 0 0 1 3.5 5.8" },
   // POTM, "Player of the Month" come in FIFA: il giocatore del mese ha una pagina sua dal 05/11/2026.
@@ -5442,7 +5582,6 @@ const PAGES = [
   { key: "formazione", label: "Formazione", gruppo: "Giocatori", d: "M5 5h14a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2zM12 5v14M12 9.5a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5z" },
   { key: "osservatore", label: "Scheda osservatore", gruppo: "Giocatori", d: "M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12zM12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6z" },
   { key: "carriera", label: "Carriera", gruppo: "Giocatori", d: "M3 12a9 9 0 1 0 3-6.7L3 8M3 3v5h5M12 7v5l3 2" },
-  { key: "riepilogo", label: "Riepilogo", gruppo: "Analisi", d: "M4 20V10M10 20V4M16 20v-8M22 20H2" },
   { key: "diagnosi", label: "Vittorie e sconfitte", gruppo: "Analisi", d: "M12 3v18M6 21h12M5 7h14M5 7l-3 7a3 3 0 0 0 6 0L5 7zM19 7l-3 7a3 3 0 0 0 6 0l-3-7z" },
   // Solo sulla pagina FC26: è un pagellone congelato a fine stagione, non una sezione che
   // ha senso su un titolo diverso (FC27 compreso). Niente da mostrare, niente voce di menu -

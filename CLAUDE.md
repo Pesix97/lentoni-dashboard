@@ -102,6 +102,7 @@ node test_carriera.js index.html     # la carriera di ognuno, titolo per titolo 
 node test_traguardi.js index.html    # i traguardi storici: eroi, partita decisiva, solo nei Record
 node test_avversari.js index.html    # livello degli avversari: noi e loro letti nello stesso momento
 node test_telefono.js index.html     # tutte le sezioni rifatte per il telefono, contro i dati grezzi
+node test_squadra.js index.html      # Dati squadra: scheda e noi contro loro rifatti dalle partite, per ogni filtro
 ```
 
 **`test_indice.js` è l'unico controllo che non parte dalla pagina.** Gli altri verificano

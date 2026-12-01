@@ -506,7 +506,8 @@ riuscito per coprire una finestra ampia, anche quando GitHub ne salta tre di fil
 | `test_carriera.js` | 9 controlli sulla sezione **Carriera** e sul riquadro nella scheda: i titoli (Totale predefinito), in ogni titolo esattamente chi l'ha giocato, ogni cella contro un ricalcolo (conteggi sommati, media voto pesata sulle partite, % passaggi dai riusciti e dai tentati), ordinamento e inversione, colonne aggiunte e tolte, filtro, e il nome cliccabile esattamente quando la scheda si apre. Nato il 29/10/2026, vedi «Carriera nel club». |
 | `test_traguardi.js` | 5 controlli sui traguardi: gli eroi sono esattamente chi è stato in campo in tutte le partite del traguardo, la decisiva è quella a cui i contatori di EA danno la promozione, nei Record ci sono tutti gli eroi e il risultato della decisiva, e il traguardo non compare da nessun'altra parte (la festa in Home è stata tolta l'08/11/2026). Nato il 07/11/2026. |
 | `test_avversari.js` | 3 controlli sul **livello degli avversari**: le fasce del riquadro e i conteggi «più forti / più deboli» di ogni giocatore rifatti dai dati grezzi, con le due squadre confrontate nello stesso istante; e la prova che sugli stessi dati la regola vecchia (il nostro skill rating di oggi) darebbe fasce diverse. Nato l'11/11/2026, vedi «Il livello degli avversari». |
-| `test_telefono.js` | 27 controlli sulla **vista da telefono** di Giocatori, Carriera, Partite, Serate, Avversari, Indice di Forza, Vittorie e sconfitte, Scheda osservatore, Riepilogo e Formazione: per ognuna delle 16 statistiche del pannello, il numero grande di ogni giocatore contro `DATA.roster` (e il totale di carriera contro `DATA.carriera`), l'ordine, il pulsante che dice la scelta, l'inversione al secondo tocco, le nove tessere della riga aperta, il tocco che apre e chiude e «Apri scheda completa» che apre la scheda giusta; in Partite ogni riga (esito, avversario, risultato, tipo) e ogni intestazione di serata (le partite sotto e il saldo) contro `DATA.matches` e `DATA.serate`, anche con il filtro per tipo, e le pagelle della partita aperta contro `DATA.matchPlayers`; in Serate, per ogni serata di ogni mese del calendario, i riquadri (partite, saldo, gol), le righe delle partite, il tasto «mostra tutte» oltre la quinta e i giocatori (presenze, media, gol, assist, stelle) rifatti dalle pagelle. Se i dati non hanno una serata con due tipi di partita il test ne crea una, perché un saldo contato sul tipo sbagliato non resti senza prova. Il CSS non lo vede: va guardato a 375px in un Chromium vero. In Avversari, contro `DATA.matches` raggruppate da capo: le prime 20 per recenza, ogni riga dei 297 avversari, l'ordine, la ricerca anche fra le righe nascoste e le fasce di livello. Nell'Indice di Forza ogni riga da telefono contro le colonne della stessa riga (che `test_indice.js` rifà dai dati grezzi), il reparto scelto, i conti sui pulsanti e il pulsante della tecnica. Per le ultime quattro voci vedi «Le ultime voci di Altro sul telefono». Nato il 18/11/2026, vedi «Giocatori sul telefono», «Partite sul telefono», «Serate sul telefono», «Avversari sul telefono» e «Indice di Forza sul telefono». |
+| `test_telefono.js` | 27 controlli sulla **vista da telefono** di Giocatori, Carriera, Partite, Serate, Avversari, Indice di Forza, Vittorie e sconfitte, Scheda osservatore, Dati squadra (la parte che era Riepilogo) e Formazione: per ognuna delle 16 statistiche del pannello, il numero grande di ogni giocatore contro `DATA.roster` (e il totale di carriera contro `DATA.carriera`), l'ordine, il pulsante che dice la scelta, l'inversione al secondo tocco, le nove tessere della riga aperta, il tocco che apre e chiude e «Apri scheda completa» che apre la scheda giusta; in Partite ogni riga (esito, avversario, risultato, tipo) e ogni intestazione di serata (le partite sotto e il saldo) contro `DATA.matches` e `DATA.serate`, anche con il filtro per tipo, e le pagelle della partita aperta contro `DATA.matchPlayers`; in Serate, per ogni serata di ogni mese del calendario, i riquadri (partite, saldo, gol), le righe delle partite, il tasto «mostra tutte» oltre la quinta e i giocatori (presenze, media, gol, assist, stelle) rifatti dalle pagelle. Se i dati non hanno una serata con due tipi di partita il test ne crea una, perché un saldo contato sul tipo sbagliato non resti senza prova. Il CSS non lo vede: va guardato a 375px in un Chromium vero. In Avversari, contro `DATA.matches` raggruppate da capo: le prime 20 per recenza, ogni riga dei 297 avversari, l'ordine, la ricerca anche fra le righe nascoste e le fasce di livello. Nell'Indice di Forza ogni riga da telefono contro le colonne della stessa riga (che `test_indice.js` rifà dai dati grezzi), il reparto scelto, i conti sui pulsanti e il pulsante della tecnica. Per le ultime quattro voci vedi «Le ultime voci di Altro sul telefono». Nato il 18/11/2026, vedi «Giocatori sul telefono», «Partite sul telefono», «Serate sul telefono», «Avversari sul telefono» e «Indice di Forza sul telefono». |
+| `test_squadra.js` | 10 controlli su **Dati squadra**: per ognuno dei tre filtri (tutte, ultimo mese, ultime 10) ogni tessera della scheda e ogni riga di «Noi contro loro» rifatte sommando `DATA.matches` e `DATA.matchPlayers`, con il numero di partite che hanno i dati dell'avversario; che i filtri contino partite diverse; la carriera della squadra di ogni titolo rifatta dalle partite **della pagina di quel titolo** (index.html e `archivio/*.html`), non dai numeri che Python mette in `DATA.carriera.squadra`; il vecchio indirizzo `#riepilogo` che porta alla pagina nuova. Nato il 01/12/2026, vedi «Dati squadra». |
 | `raw/club_search.json` | Fotografia del club presa a mano, usata per stemma e regione. **Non** per la piattaforma. |
 
 ---
@@ -932,6 +933,48 @@ una lettura che cade più di un giorno fuori dal nostro storico non ha un nostro
 stesso momento, quindi la partita resta fuori e il riquadro lo dice. `test_avversari.js` rifà
 le fasce e i conteggi per giocatore dai dati grezzi e controlla che la regola vecchia, sugli
 stessi dati, darebbe un risultato diverso.
+
+### Dati squadra
+
+Dal 01/12/2026, su richiesta di Peppe: la scheda di un giocatore rifatta per la squadra, come se
+i Lentoni fossero un giocatore solo. Sta nel menu sotto Squadra; ha preso dentro Riepilogo,
+che ne è la parte bassa («Tutto il periodo tracciato»), e il vecchio indirizzo `#riepilogo`
+porta qui (`PAGINE_TRASLOCATE`).
+
+Le voci sono le somme delle pagelle di tutti i giocatori, partita per partita, sulle partite
+scelte con il filtro: **tutte**, **ultimo mese** (trenta giorni contati dall'ultima partita del
+titolo, non da oggi, altrimenti su un titolo chiuso darebbe zero) e **ultime 10**.
+
+Le definizioni, perché qui è facile confrontare cose non confrontabili:
+
+- **tiri, passaggi e contrasti sono dei giocatori veri.** EA non conta la CPU, né per noi né
+  per gli avversari. Verificato il 01/12/2026 su 196 partite: il totale `aggregate` che EA manda
+  per una squadra è esattamente la somma delle pagelle dei suoi giocatori umani (1.176 confronti
+  su 1.176);
+- **i gol sono quelli della partita**, compresi CPU e autogol: in FC 27 sono 906, contro 841
+  segnati dai giocatori. Si è scelto il gol della partita perché per l'avversario abbiamo solo
+  quello: l'`aggregate` dei gol avversari non si archivia. Così «% tiri in gol» è calcolata allo
+  stesso modo per le due parti;
+- **la media voto è la media di tutte le pagelle**, non dei giocatori: chi gioca di più pesa
+  di più, come in campo;
+- **«Noi contro loro» usa solo le partite con i numeri dell'avversario**, per tutte e due le
+  colonne, e lo scrive sopra la tabella. Al 01/12/2026 sono 384 su 385 in FC 27 e 164 su 180 in
+  FC 26, dopo il recupero dalla cronologia (vedi «Struttura del database»). I giocatori veri in
+  campo stanno nella prima riga perché cambiano la lettura di tutto il resto: in FC 27 siamo
+  6,9 contro 4,1 di media, e gli avversari tirano lo stesso più di noi (6,6 contro 6,2).
+
+Le pagelle scartate (righe escluse in roles.json, voto sentinella) restano fuori anche qui: è
+il motivo per cui i passaggi a partita stampati (96,0) differiscono di poco dalla somma grezza
+del database (96,2).
+
+La carriera della squadra, una riga per titolo, si calcola in Python (`squadra_per_titolo`):
+ogni pagina contiene solo le partite del suo titolo.
+
+Sul telefono la scheda va su due colonne. Le due tabelle non usano `responsive-table`, che le
+trasformava in schede una per riga e allargava la pagina: con tre colonne, e con nove che
+scorrono di lato, stanno nello schermo. Guardato a 390px il 01/12/2026, dentro un riquadro
+largo 390: Chrome senza finestra non scende sotto i 500px, e uno screenshot fatto lì
+direttamente mostra la pagina tagliata, non quella vera.
 
 ## I pesi dell'Indice di Forza stanno in un posto solo
 
@@ -1886,7 +1929,7 @@ nascoste sul computer, dove non cambia niente):
 | --- | --- | --- |
 | Vittorie e sconfitte | una riga per indicatore: il nome e sotto la differenza, a destra i tre numeri in colonna (V verde, P, S rosso) sotto un'intestazione `V P S` | 4.138 → 1.971px |
 | Scheda osservatore | una riga per indicatore: il nome e sotto «rif.» e lo scarto colorato, a destra il numero del giocatore (e «pochi dati» se serve) | 3.800 → 2.513px |
-| Riepilogo | il grafico dei margini di gol è sostituito da un elenco a barre (`#telMargini`): sette righe con nome, conteggio e barra in proporzione alla più alta; i riquadri due per riga | 1.608 → 991px |
+| Riepilogo (dal 01/12/2026 parte bassa di Dati squadra) | il grafico dei margini di gol è sostituito da un elenco a barre (`#telMargini`): sette righe con nome, conteggio e barra in proporzione alla più alta; i riquadri due per riga | 1.608 → 991px |
 | Formazione | il campo resta; sotto, una riga per posto: reparto, nome, partite e media, a destra l'indice, «stima» se il posto è riempito con l'Indice di Forza generale | 3.627 → 1.806px |
 
 **Perché il grafico è diventato un elenco.** A 375px le sette etichette sotto le barre si
@@ -2018,7 +2061,8 @@ distribuzione dei risultati in Riepilogo - più la scheda da condividere.
 
 Ora quei tre pezzi si registrano con `disegnaQuando(pagina, …)` e partono la prima volta che
 la loro pagina si apre, **dopo** che il browser ha disegnato la schermata (`eseguiInAttesa`,
-chiamata da `showPage`). Il grafico di Riepilogo si disegna solo se si apre Riepilogo.
+chiamata da `showPage`). Il grafico dei margini si disegna solo se si apre Dati squadra
+(fino al 01/12/2026 si chiamava Riepilogo).
 
 | Chrome, stesso PC, pagina di FC 27 | prima | dopo |
 | --- | ---: | ---: |
@@ -2080,9 +2124,9 @@ sull'automazione: il runner di GitHub fa un checkout pulito a ogni giro.
   quindici): 196 partite su 197 per FC 27, 164 su 180 per FC 26, rilette da 673 copie e scritte
   con la stessa `dati_avversario` dell'ingest. Restano vuote 1 partita FC 27 (13/10, in nessuna copia
   con il grezzo) e 16 FC 26 (03-05/08, prima del primo commit del database, il 21/08/2026). Dove EA non manda il dato la colonna resta
-  vuota, mai zero. **La pagina non usa ancora questi campi**: record, serie e indice contano una
-  vittoria per ritiro come una partita normale (il 3-0 del 02/11/2026 è un caso noto); se un
-  giorno la pagina userà il dato, questa riga va aggiornata.
+  vuota, mai zero. Dal 01/12/2026 li usa **Dati squadra** («Noi contro loro», vedi sotto). Il
+  resto della pagina no: record, serie e indice contano una vittoria per ritiro come una
+  partita normale (il 3-0 del 02/11/2026 è un caso noto).
 - `match_player_stats` — statistiche per giocatore per partita.
 - `opponent_clubs` — livello dei club affrontati.
 

@@ -485,7 +485,52 @@
 
 
 <section id="riepilogo">
-  <h2>Riepilogo periodo tracciato <span class="h2-sub">dalle partite presenti nel database</span></h2>
+  <h2>Dati squadra <span class="h2-sub">la scheda dei Lentoni, come se fossero un giocatore solo</span></h2>
+  <details class="spiega">
+    <summary>Come funziona</summary>
+    <div class="panel" style="margin-bottom:12px;">
+      <div style="font-size:12px; color:var(--muted); line-height:1.5;">
+        I numeri sono la somma delle pagelle di tutti i giocatori, partita per partita, sulle
+        partite scelte con il filtro. <strong style="color:var(--text);">Tiri, passaggi e
+        contrasti sono quelli dei giocatori veri</strong>: EA non conta quelli della CPU, né per
+        noi né per gli avversari. <strong style="color:var(--text);">I gol invece sono quelli
+        della partita</strong>, compresi quelli della CPU e gli autogol: per questo «tiri in gol»
+        può superare i gol segnati dai giocatori.
+        <br><br>
+        La media voto è la media di tutte le pagelle, non quella dei giocatori.
+        <br><br>
+        <strong style="color:var(--text);">Noi contro loro</strong> usa solo le partite in cui EA
+        ha mandato anche i totali dell'avversario: il numero è scritto sopra la tabella. I
+        giocatori in campo sono quelli veri, senza la CPU: tiri e passaggi vanno letti sapendo
+        quanti eravamo per parte.
+      </div>
+    </div>
+  </details>
+  <div class="seg" role="tablist" aria-label="Partite da contare" id="squadraFiltro" style="margin-bottom:12px;">
+    <button class="filter-btn active" type="button" role="tab" aria-selected="true" data-periodo="tutte">Tutte</button>
+    <button class="filter-btn" type="button" role="tab" aria-selected="false" data-periodo="mese">Ultimo mese</button>
+    <button class="filter-btn" type="button" role="tab" aria-selected="false" data-periodo="dieci">Ultime 10</button>
+  </div>
+  <div class="wrapped-grid" id="squadraScheda"></div>
+  <h2 style="margin-top:22px;">Noi contro loro <span class="h2-sub" id="squadraConfrontoSub"></span></h2>
+  <div class="panel">
+    <div class="table-wrap">
+      <table id="squadraConfronto">
+        <thead><tr><th></th><th>Lentoni</th><th>Avversari</th></tr></thead>
+        <tbody></tbody>
+      </table>
+    </div>
+  </div>
+  <h2 style="margin-top:22px;">Carriera nel club <span class="h2-sub">titolo per titolo, sulle partite archiviate</span></h2>
+  <div class="panel">
+    <div class="table-wrap">
+      <table id="squadraCarriera">
+        <thead><tr><th>Titolo</th><th>PG</th><th>V-P-S</th><th>% vittorie</th><th>Gol fatti/partita</th><th>Gol subiti/partita</th><th>% tiri in gol</th><th>% passaggi</th><th>Media voto</th></tr></thead>
+        <tbody></tbody>
+      </table>
+    </div>
+  </div>
+  <h2 style="margin-top:22px;">Tutto il periodo tracciato <span class="h2-sub">record e strisce, su tutte le partite del titolo</span></h2>
   <div class="wrapped-grid" id="wrappedGrid"></div>
   <div class="panel" style="margin-top:16px;">
     <div style="font-size:12px; color:var(--muted); margin-bottom:10px;">Distribuzione dei risultati per margine di gol</div>

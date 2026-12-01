@@ -342,8 +342,12 @@ def build_data(db_path, club_id=None, esclusi=None, righe_escluse=None,
 
     matches = fetch_all(
         cur,
+        # Le colonne dell'avversario servono a Dati squadra (01/12/2026), che mette i nostri
+        # numeri accanto ai loro. NULL dove EA non le ha mandate: la pagina lo distingue da 0.
         """SELECT match_id, match_type, played_at, ts, opponent_club_id, opponent_name,
-                  goals_for, goals_against, win, loss, tie
+                  goals_for, goals_against, win, loss, tie,
+                  own_players, opp_players, opp_shots, opp_passes_made, opp_pass_attempts,
+                  opp_tackles_made, opp_tackle_attempts, winner_by_dnf, loser_by_dnf
            FROM matches WHERE club_id = ? ORDER BY ts DESC""",
         (club_id,),
     )
@@ -935,6 +939,44 @@ def carriera_nel_club(titoli, dati_per_titolo):
     return {"titoli": [titoli[i]["titolo"] for i in ordine], "giocatori": giocatori}
 
 
+def squadra_per_titolo(titoli, dati_per_titolo):
+    """La carriera della SQUADRA, titolo per titolo, dal piu' vecchio all'attivo: la stessa
+    tabella che la scheda di un giocatore mostra per lui, rifatta sulle partite archiviate.
+    Va calcolata qui perche' una pagina contiene solo le partite del suo titolo.
+
+    Tiri e passaggi sono quelli dei giocatori veri (EA non conta la CPU); i gol sono quelli
+    della partita, CPU e autogol compresi. Vedi README, «Dati squadra»."""
+    righe = []
+    for i in list(range(len(titoli) - 1, 0, -1)) + [0]:
+        d = dati_per_titolo[i]
+        partite = d["matches"]
+        if not partite:
+            continue
+        voti, tiri, pf, pt = [], 0, 0, 0
+        for m in partite:
+            for r in d["matchPlayers"].get(m["match_id"], []):
+                if r.get("rating"):
+                    voti.append(r["rating"])
+                tiri += r.get("shots") or 0
+                pf += r.get("passes_made") or 0
+                pt += r.get("pass_attempts") or 0
+        gf = sum(m["goals_for"] for m in partite)
+        righe.append({
+            "titolo": titoli[i]["titolo"],
+            "partite": len(partite),
+            "vinte": sum(1 for m in partite if m["win"]),
+            "pari": sum(1 for m in partite if m["tie"]),
+            "perse": sum(1 for m in partite if not m["win"] and not m["tie"]),
+            "gol_fatti": gf,
+            "gol_subiti": sum(m["goals_against"] for m in partite),
+            "tiri": tiri,
+            "passaggi_riusciti": pf,
+            "passaggi_tentati": pt,
+            "media_voto": round(sum(voti) / len(voti), 2) if voti else None,
+        })
+    return righe
+
+
 def genera_pagina(club, titoli, corrente_file, db_path, out_path, data=None, carriera=None):
     """Costruisce la pagina di UN titolo (quello in `club`) e la scrive in `out_path`.
 
@@ -1047,6 +1089,7 @@ def main():
                        righe_escluse=ruoli.get("excludedRows"),
                        voto_sentinella=ruoli.get("sentinelRating")) for t in titoli]
     carriera = carriera_nel_club(titoli, dati)
+    carriera["squadra"] = squadra_per_titolo(titoli, dati)
 
     # Il titolo attivo va sempre nel file chiesto con --out (di norma index.html): e'
     # l'unico comportamento che il resto del progetto conosce e su cui gira il pubblicato.
