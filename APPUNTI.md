@@ -39,16 +39,17 @@ riga può restare falsa: sette giorni.
 
 ## Da fare quando capita
 
-**Il tasto: pubblicato, da installare (30/11/2026).** Dal 29/11 22:13 UTC la fonte risponde 403
-(`x-vercel-mitigated: deny`) a quasi tutti i giri da GitHub: il 30/11 sei prove a mano su
-sei rifiutate, da sei indirizzi diversi, e un solo giro passato (12:31 UTC). Aggirare il
-filtro (indirizzi, intestazioni da browser, giri lanciati da Chrome) è escluso.
+**Il tasto: installato, funziona da telefono e da PC (01/12/2026).** Dal 29/11 22:13 UTC la
+fonte risponde 403 (`x-vercel-mitigated: deny`) a quasi tutti i giri da GitHub: il 30/11 sei
+prove a mano su sei rifiutate, da sei indirizzi diversi, e un solo giro passato (12:31 UTC).
+Aggirare il filtro (indirizzi, intestazioni da browser, giri lanciati da Chrome) è escluso.
 
-Il tasto è online, con la cartella `tasto/`. Resta da fare, a Peppe: aprire
-`https://pesix97.github.io/lentoni-dashboard/tasto/installa.html`, creare la chiave dal link,
-trascinare il bottone nei preferiti, premerlo una volta sulla pagina del club e incollare la
-chiave. La prima pressione è anche la prova: non si sa ancora se la CSP di proclubstracker
-lascia girare un segnalibro (`javascript:`) e aprire una finestra.
+Peppe l'ha installato il 30/11 e lo usa da tutti e due. La sera del 30/11 la fonte è passata
+a quattro giri su GitHub (20:59, 22:20, 22:40, 23:49 UTC), il resto è entrato dal tasto:
+alla mattina del 01/12 l'archivio aveva 565 partite (561 il 30/11), l'ultima alle 23:46 UTC.
+L'icona sulla home che salva da sola non si può fare: la fonte blocca il CORS (README).
+Il tasto resta una toppa: l'unica via che riporta il ciclo automatico è chiedere al gestore
+di proclubstracker di lasciarlo passare (proposto a Peppe, non ancora deciso).
 
 ## Programmato per settembre
 
