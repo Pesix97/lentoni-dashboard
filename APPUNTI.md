@@ -39,6 +39,22 @@ riga può restare falsa: sette giorni.
 
 ## Da fare quando capita
 
+**Raccoglitore dal telefono su EA: in programma, dopo la risposta di proclubstracker (01/12/2026).**
+Il 01/12 Peppe ha scritto al gestore di proclubstracker chiedendo di lasciar passare il ciclo
+(e dicendogli del tasto). Piano deciso con lui, da fare **solo dopo la risposta**: il telefono
+di Peppe, sempre acceso, chiede le partite direttamente a EA (`proclubs.ea.com/api/fc/...`)
+ogni 20 minuti nelle ore di gioco e le manda su GitHub come fa il tasto. Misurato il 01/12/2026:
+da una connessione di casa EA risponde 200 a una richiesta onesta (fetch di Node, User-Agent
+che nomina il progetto, nessuna imitazione di browser); dai server di GitHub la rifiuta (data
+center, già visto il 20/08/2026). Prima di affidarcisi: due o tre serate di prova accanto al
+tasto. Da sapere: Android o iPhone (su iPhone non regge, serve un altro dispositivo). Riserva
+indipendente da proclubstracker: lo stesso tasto sulla pagina del club di EA. Escluso: imitare
+Chrome per passare dai server di GitHub.
+
+Perché non si è fatto subito (detto a Peppe): ad agosto il requisito era non dipendere da un
+dispositivo di casa, e fra le fonti raggiungibili dal cloud c'era solo proclubstracker. Il
+rischio di dipendere da un sito terzo non è mai stato scritto, né preparata una riserva.
+
 **Il tasto: installato, funziona da telefono e da PC (01/12/2026).** Dal 29/11 22:13 UTC la
 fonte risponde 403 (`x-vercel-mitigated: deny`) a quasi tutti i giri da GitHub: il 30/11 sei
 prove a mano su sei rifiutate, da sei indirizzi diversi, e un solo giro passato (12:31 UTC).
