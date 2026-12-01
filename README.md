@@ -2075,7 +2075,11 @@ sull'automazione: il runner di GitHub fa un checkout pulito a ogni giro.
   `opp_pass_attempts`, `opp_tackles_made`, `opp_tackle_attempts`) e le partite finite per
   ritiro (`winner_by_dnf` se si è ritirato l'avversario, `loser_by_dnf` se ci siamo ritirati
   noi). Prima restavano solo nel grezzo, che si pota dopo quindici partite: quelle quindici
-  sono state recuperate, le precedenti sono perse. Dove EA non manda il dato la colonna resta
+  sono state recuperate subito. Le precedenti sono state ritrovate il 01/12/2026 nelle copie
+  del database salvate dalla cronologia di git (ognuna conservava il grezzo delle sue ultime
+  quindici): 196 partite su 197 per FC 27, 164 su 180 per FC 26, rilette da 673 copie e scritte
+  con la stessa `dati_avversario` dell'ingest. Restano vuote 1 partita FC 27 (13/10, in nessuna copia
+  con il grezzo) e 16 FC 26 (03-05/08, prima del primo commit del database, il 21/08/2026). Dove EA non manda il dato la colonna resta
   vuota, mai zero. **La pagina non usa ancora questi campi**: record, serie e indice contano una
   vittoria per ritiro come una partita normale (il 3-0 del 02/11/2026 è un caso noto); se un
   giorno la pagina userà il dato, questa riga va aggiornata.
