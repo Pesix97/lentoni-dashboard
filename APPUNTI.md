@@ -1976,3 +1976,13 @@ acceso»):
 
 Da verificare: la notifica «Lentoni ok» del 28/11 alle 09:45 deve arrivare sul telefono di
 Peppe. Se non arriva, la prima riga della risposta non basta e va trovato un altro canale.
+
+Aggiornamento 02/12/2026: **avvisi spenti tutti**, su richiesta di Peppe («se il tasto non
+funziona me ne accorgo io»). Spento il controllo delle 09:45 su claude.ai (quelli delle 23:45 e
+delle 02:00 lo erano dal 01/12) e l'avviso da GitHub (`SPENTO = True` in `allarme.py`); la
+segnalazione #4 di stanotte, che era il blocco della fonte, va chiusa a mano da Peppe: il
+token del progetto non ha il permesso sulle segnalazioni (403, provato il 02/12). Resta accesa la conferma delle
+serate delle 11:00, che non è un avviso. Detto a Peppe prima di spegnere: da spento nessuno
+segnala una pipeline rotta dopo il tasto né il ciclo fermo; dopo una pressione conviene
+guardare che la pagina mostri le partite nuove. Se si torna a una fonte automatica (il
+raccoglitore dal telefono), gli avvisi tornano utili e vanno riaccesi.

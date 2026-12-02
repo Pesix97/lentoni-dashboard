@@ -43,6 +43,12 @@ FERMO_MINUTI = 90
 # Le ultime dieci partite di EA, una ogni 19 minuti.
 PARTITE_PERSE_DOPO_MINUTI = 10 * 19
 
+# Spento il 02/12/2026 su decisione di Peppe: dal 29/11 la fonte rifiuta quasi tutti i giri
+# da GitHub e le partite arrivano dal tasto, che preme lui; un avviso «fonte irraggiungibile»
+# suonerebbe ogni sera per una cosa che sa gia'. Con SPENTO a True non si legge il battito e non
+# si chiama GitHub, da nessuno dei due chiamanti. Per riaccenderlo basta False.
+SPENTO = True
+
 ETICHETTA = "allarme-automazione"
 DESTINATARIO = "Pesix97"
 
@@ -109,6 +115,9 @@ def _api(metodo, percorso, corpo=None):
 def main(argv):
     if len(argv) < 2:
         print("uso: allarme.py <stato.json> [--prova]", file=sys.stderr)
+        return 0
+    if SPENTO:
+        print("  allarme spento (02/12/2026, vedi SPENTO in allarme.py)")
         return 0
     try:
         stato = json.load(open(argv[1], encoding="utf-8"))

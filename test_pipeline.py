@@ -17,6 +17,7 @@ import subprocess
 import sys
 import tempfile
 import unittest
+from unittest import mock
 from datetime import datetime, timezone
 from hashlib import md5
 from pathlib import Path
@@ -2853,7 +2854,8 @@ class TestAllarme(unittest.TestCase):
             json.dump(self._stato(ultimo_giro="2026-01-01T00:00:00Z"), f)
         vecchio = {k: os.environ.pop(k, None) for k in ("GITHUB_TOKEN", "GITHUB_REPOSITORY")}
         try:
-            with contextlib.redirect_stdout(io.StringIO()) as out:
+            # Il percorso acceso, anche mentre l'avviso e' spento: deve restare pronto.
+            with mock.patch.object(allarme, "SPENTO", False),                     contextlib.redirect_stdout(io.StringIO()) as out:
                 self.assertEqual(allarme.main(["allarme.py", f.name]), 0)
             self.assertIn("non bloccante", out.getvalue())
         finally:
@@ -2861,6 +2863,21 @@ class TestAllarme(unittest.TestCase):
             for k, v in vecchio.items():
                 if v is not None:
                     os.environ[k] = v
+
+    def test_spento_non_chiama_github(self):
+        """Dal 02/12/2026 l'avviso e' spento (SPENTO in allarme.py): con un guasto vero nel
+        battito non deve partire nessuna chiamata, ne' da giro.sh ne' dalla sentinella."""
+        import allarme, tempfile, os
+        self.assertTrue(allarme.SPENTO, "l'avviso e' stato riacceso: se e' voluto, togli questo test")
+        with tempfile.NamedTemporaryFile("w", suffix=".json", delete=False, encoding="utf-8") as f:
+            json.dump(self._stato(ultimo_giro="2026-01-01T00:00:00Z"), f)
+        chiamate = []
+        try:
+            with mock.patch.object(allarme, "_api", lambda *a, **k: chiamate.append(a) or []),                     contextlib.redirect_stdout(io.StringIO()):
+                self.assertEqual(allarme.main(["allarme.py", f.name]), 0)
+        finally:
+            os.unlink(f.name)
+        self.assertEqual(chiamate, [])
 
 class TestTasto(unittest.TestCase):
     """Le partite mandate dal tasto (tasto.py, 30/11/2026): la riserva quando la fonte
