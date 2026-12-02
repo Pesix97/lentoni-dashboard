@@ -2210,7 +2210,8 @@ class TestBattito(unittest.TestCase):
             "giri": int(re.search(r"then GIRI=(\d+)", w).group(1)),
             "pausa": int(re.search(r"sleep (\d+)", w).group(1)),
             "timeout": int(re.search(r"timeout-minutes: (\d+)", w).group(1)) * 60,
-            "fonte": int(re.search(r"ATTESA_FONTE=(\d+)", g).group(1)),
+            # Dal 02/12/2026 il ciclo non scarica piu' niente dalla rete: attesa zero.
+            "fonte": int((re.search(r"ATTESA_FONTE=(\d+)", g) or [0, 0])[1]),
             "avversari": int(re.search(r"ATTESA_AVVERSARI=(\d+)", g).group(1)),
             "allarme": int(re.search(r"ATTESA_ALLARME=(\d+)", g).group(1)),
         }
@@ -2411,8 +2412,6 @@ class TestBattito(unittest.TestCase):
         minuti a giro, ottanta in tutto, contro cinquanta di margine.
         """
         g = Path("giro.sh").read_text(encoding="utf-8")
-        self.assertRegex(g, r'curl[^\n]*--max-time "\$ATTESA_FONTE"',
-                         "lo scaricamento dalla fonte non ha un tetto dichiarato")
         self.assertRegex(g, r'timeout "\$ATTESA_AVVERSARI" python3 avversari\.py',
                          "avversari.py puo' dilatarsi senza limite")
 
@@ -2432,8 +2431,8 @@ class TestBattito(unittest.TestCase):
         testo = Path("giro.sh").read_text(encoding="utf-8")
         blocco = testo[testo.index('"--solo-avvio"'):]
         self.assertIn("exit 0", blocco[:400])
-        self.assertLess(testo.index('"--solo-avvio"'), testo.index("curl -sS"),
-                        "il modo solo-avvio deve uscire prima di toccare la fonte")
+        self.assertLess(testo.index('"--solo-avvio"'), testo.index('python3 tasto.py "$ARRIVO"'),
+                        "il modo solo-avvio deve uscire prima di prendere il file arrivato")
 
 
 class TestControlloDati(BaseConArchivio):
@@ -2897,23 +2896,76 @@ class TestCapitano(unittest.TestCase):
         self.assertNotIn("title=", brand.split(">")[0])
 
 
-class TestUserAgentFonte(unittest.TestCase):
-    """Dal 26/11/2026 la fonte risponde 403 al User-Agent corto "Mozilla/5.0" (113 giri falliti
-    prima di accorgersene). giro.sh e avversari.py devono mandare lo stesso valore, completo."""
+class TestNienteRichiesteAutomatiche(unittest.TestCase):
+    """Dal 02/12/2026 il ciclo non chiede piu' niente a proclubstracker: il gestore ha
+    risposto che non ammette richieste automatiche alla sua API. I dati arrivano dal
+    raccoglitore sul telefono (EA diretto) e dal tasto. Questo test impedisce che una
+    richiesta automatica alla fonte torni per sbaglio, e con lei lo User-Agent da browser
+    che la mascherava (dal 27/11/2026)."""
 
-    def test_stesso_user_agent_completo(self):
-        import re
-        base = QUI
-        giro = (base / "giro.sh").read_text(encoding="utf-8")
-        avv = (base / "avversari.py").read_text(encoding="utf-8")
-        ua_giro = re.search(r"^UA_FONTE='([^']+)'", giro, re.M)
-        ua_avv = re.search(r'^UA_FONTE = "([^"]+)"', avv, re.M)
-        self.assertTrue(ua_giro and ua_avv, "UA_FONTE non trovato")
-        self.assertEqual(ua_giro.group(1), ua_avv.group(1))
-        self.assertIn("Chrome/", ua_giro.group(1))
-        self.assertNotIn("User-Agent: Mozilla/5.0'", giro)
-        self.assertIn('"User-Agent: $UA_FONTE"', giro)
-        self.assertIn('"User-Agent": UA_FONTE', avv)
+    def _codice(self, nome):
+        """Il file senza le righe di commento: i commenti possono citare la fonte."""
+        righe = (QUI / nome).read_text(encoding="utf-8").splitlines()
+        return "\n".join(r for r in righe if not r.lstrip().startswith("#"))
+
+    def test_il_ciclo_non_interroga_la_fonte(self):
+        for nome in ("giro.sh", "avversari.py", ".github/workflows/aggiorna-dashboard.yml",
+                     ".github/workflows/sentinella.yml"):
+            codice = self._codice(nome)
+            self.assertNotIn("proclubstracker.com", codice, nome)
+            self.assertNotIn("Chrome/", codice, nome)
+        self.assertNotIn("curl ", self._codice("giro.sh"), "giro.sh non deve scaricare niente")
+        avv = self._codice("avversari.py")
+        self.assertNotIn("urllib", avv, "avversari.py non deve fare richieste in rete")
+        self.assertFalse((QUI / ".github/workflows/prova-fonte.yml").exists())
+
+
+class TestAvversariDalFile(unittest.TestCase):
+    """avversari.py archivia gli avversari che arrivano nel file del raccoglitore (02/12/2026)."""
+
+    def _db(self):
+        d = Path(tempfile.mkdtemp())
+        self.addCleanup(shutil.rmtree, d, True)
+        return d
+
+    def test_archivia_con_la_data_di_lettura_e_non_torna_indietro(self):
+        sys.path.insert(0, str(QUI))
+        import avversari
+        d = self._db()
+        db, f = d / "a.db", d / "club.json"
+        voce = {"clubId": "2146700", "name": "Prova FC", "skillRating": "1700", "gamesPlayed": "50",
+                "wins": "20", "losses": "25", "ties": "5", "bestDivision": "4",
+                "letto_il": "2026-12-02T22:00:00Z"}
+        f.write_text(json.dumps({"avversari": [voce, {"name": "senza id"}]}), encoding="utf-8")
+        with contextlib.redirect_stdout(io.StringIO()):
+            avversari.main(["--db", str(db), "--da-file", str(f)])
+        con = sqlite3.connect(db)
+        riga = con.execute("SELECT club_id, name, skill_rating, games_played, fetched_at FROM opponent_clubs").fetchall()
+        self.assertEqual(riga, [(2146700, "Prova FC", 1700, 50, "2026-12-02T22:00:00Z")])
+        # Una lettura piu' vecchia (il tasto arrivato dopo il telefono) non sovrascrive.
+        vecchia = dict(voce, skillRating="1600", letto_il="2026-12-02T21:00:00Z")
+        f.write_text(json.dumps({"avversari": [vecchia]}), encoding="utf-8")
+        with contextlib.redirect_stdout(io.StringIO()):
+            avversari.main(["--db", str(db), "--da-file", str(f)])
+        self.assertEqual(con.execute("SELECT skill_rating FROM opponent_clubs").fetchone()[0], 1700)
+        # Una piu' recente si'.
+        nuova = dict(voce, skillRating="1750", letto_il="2026-12-02T23:00:00Z")
+        f.write_text(json.dumps({"avversari": [nuova]}), encoding="utf-8")
+        with contextlib.redirect_stdout(io.StringIO()):
+            avversari.main(["--db", str(db), "--da-file", str(f)])
+        self.assertEqual(con.execute("SELECT skill_rating FROM opponent_clubs").fetchone()[0], 1750)
+        con.close()
+
+    def test_file_senza_avversari_o_illeggibile_non_ferma_niente(self):
+        sys.path.insert(0, str(QUI))
+        import avversari
+        d = self._db()
+        (d / "vuoto.json").write_text("{}", encoding="utf-8")
+        for nome in ("vuoto.json", "non-esiste.json"):
+            with contextlib.redirect_stdout(io.StringIO()) as out:
+                avversari.main(["--db", str(d / "a.db"), "--da-file", str(d / nome)])
+            self.assertIn("0 nel file", out.getvalue())
+
 
 class TestAllarme(unittest.TestCase):
     """L'avviso sul telefono (allarme.py, 27/11/2026): una segnalazione GitHub per guasto.
@@ -3084,7 +3136,7 @@ class TestTasto(unittest.TestCase):
         "while [ $# -gt 0 ]; do [ \"$1\" = -o ] && { cp \"$FONTE_JSON\" \"$2\"; exit 0; }; shift; done\n"
         "exit 0\n")
 
-    def _giro(self, fonte_viva, file_del_tasto):
+    def _giro(self, fonte_viva, file_del_tasto, fonte=None):
         bash = shutil.which("bash")
         if not bash:
             self.skipTest("bash non disponibile")
@@ -3114,7 +3166,10 @@ class TestTasto(unittest.TestCase):
         (lavoro / ".gitignore").write_text("ingest_log\nbattito_log\nraw/\n", encoding="utf-8")
         if file_del_tasto:
             (lavoro / "arrivi").mkdir()
-            (lavoro / "arrivi" / "club.json").write_text(json.dumps(self._risposta("dal-tasto")), encoding="utf-8")
+            arrivo = self._risposta("dal-tasto")
+            if fonte:
+                arrivo["fonte"] = fonte
+            (lavoro / "arrivi" / "club.json").write_text(json.dumps(arrivo), encoding="utf-8")
         g("add", "-A"); g("commit", "-q", "-m", "inizio"); g("push", "-q", "origin", "main")
         import os
         env = dict(os.environ, PATH=str(bin_) + os.pathsep + os.environ.get("PATH", ""),
@@ -3129,26 +3184,25 @@ class TestTasto(unittest.TestCase):
         messaggio = g("log", "-1", "--format=%s", "main", cwd=remoto).strip()
         return leggi("ingest_log"), leggi("battito_log"), sul_remoto, messaggio, uscita.stdout
 
-    def test_fonte_muta_e_file_del_tasto_archivia_il_file_e_lo_toglie(self):
-        ingest, battito, remoto, messaggio, log = self._giro(fonte_viva=False, file_del_tasto=True)
+    def test_file_del_tasto_archiviato_e_tolto(self):
+        ingest, battito, remoto, messaggio, log = self._giro(fonte_viva=True, file_del_tasto=True)
         self.assertEqual(ingest.strip(), "dal-tasto", log)
-        self.assertNotIn("arrivi/club.json", remoto, "il file del tasto deve sparire dal repository")
+        self.assertNotIn("arrivi/club.json", remoto, "il file arrivato deve sparire dal repository")
         self.assertIn("(dal tasto)", messaggio)
         self.assertTrue(battito.startswith("ok |"), battito)
-        self.assertIn("tasto", battito)
 
-    def test_fonte_muta_senza_file_resta_irraggiungibile(self):
-        ingest, battito, remoto, messaggio, log = self._giro(fonte_viva=False, file_del_tasto=False)
+    def test_file_del_telefono_lo_dice_nel_commit(self):
+        ingest, battito, remoto, messaggio, log = self._giro(fonte_viva=True, file_del_tasto=True,
+                                                             fonte="telefono")
+        self.assertEqual(ingest.strip(), "dal-tasto", log)
+        self.assertIn("(dal telefono)", messaggio)
+
+    def test_senza_file_non_fa_niente_anche_se_la_fonte_risponderebbe(self):
+        # Il curl finto risponderebbe: se giro.sh lo chiamasse ancora, l'ingest lo vedrebbe.
+        ingest, battito, remoto, messaggio, log = self._giro(fonte_viva=True, file_del_tasto=False)
         self.assertEqual(ingest, "", log)
         self.assertTrue(battito.startswith("irraggiungibile"), battito)
         self.assertEqual(messaggio, "inizio")
-
-    def test_fonte_viva_vince_sul_file_e_il_file_vecchio_sparisce(self):
-        ingest, battito, remoto, messaggio, log = self._giro(fonte_viva=True, file_del_tasto=True)
-        self.assertEqual(ingest.strip(), "dalla-fonte", log)
-        self.assertNotIn("arrivi/club.json", remoto)
-        self.assertNotIn("dal tasto", messaggio)
-        self.assertNotIn("tasto", battito)
 
 
 if __name__ == "__main__":

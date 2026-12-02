@@ -19,12 +19,14 @@ il comportamento normale. L'unica eccezione è il push al codice, che ne esegue 
 perché lì serve solo verificare che la modifica produca una pagina valida. Ogni giro:
 
 1. legge da `club.json` quale club interrogare;
-2. scarica i dati da proclubstracker.com;
+2. guarda se è arrivato `arrivi/club.json`, mandato dal raccoglitore sul telefono o dal
+   tasto (dal 02/12/2026 il ciclo non scarica più niente da sé, vedi «Il raccoglitore»); se
+   non c'è, il giro finisce qui;
 3. li scompone nei file che la pipeline si aspetta (`raw/`, non versionati);
 4. `ingest.py` li scrive nel database `lentoni.db`, e `potatura.py` toglie subito il testo
    grezzo che nessuno legge più — era il **77%** del peso del file;
-5. `avversari.py` raccoglie il livello dei club affrontati (dieci al massimo per giro,
-   sotto un tetto duro di un minuto: è un arricchimento, non deve dettare i tempi);
+5. `avversari.py` archivia il livello dei club affrontati che il raccoglitore ha letto e
+   messo nello stesso file (sotto un tetto duro di un minuto: è un arricchimento);
 6. `generate_dashboard.py` rigenera `index.html`;
 7. se qualcosa è cambiato compatta il database e committa, altrimenti non tocca nulla;
 8. aggiorna il **battito** sul ramo `stato`.
@@ -138,7 +140,8 @@ sono la stessa cosa, perché `curl --fail` li tratta uguali, e il ciclo ha regis
 falliti di fila in un giorno e mezzo, con le partite di playoff del 26/11 e del 27/11
 visibili sul sito e assenti in archivio. Da allora `giro.sh` e `avversari.py` mandano lo
 stesso User-Agent completo (`UA_FONTE`), e `TestUserAgentFonte` controlla che sia uguale nei
-due file. Davanti a un «irraggiungibile» che dura, la prima prova è la stessa richiesta da un
+due file. (Tolti tutti e due il 02/12/2026, insieme a ogni richiesta automatica alla fonte: vedi
+«Il raccoglitore».) Davanti a un «irraggiungibile» che dura, la prima prova è la stessa richiesta da un
 PC con `-w "%{http_code}"`: 403 è un rifiuto, un timeout o un 5xx è un guasto del sito.
 
 **L'avviso parte da GitHub, non da fuori (27/11/2026).** Quel guasto il battito lo segnava
@@ -299,25 +302,73 @@ proclubstracker risponde ai runner GitHub, non a quel data center — e `api.git
 è raggiungibile, quindi né i log delle Actions né `workflow_dispatch`. L'unico canale
 aperto è `github.com` in git: da lì passa il push, che è appunto il rimedio numero 1.
 
+### Il raccoglitore
+
+Dal 02/12/2026 le partite le legge **il telefono di Peppe** (Android, sempre acceso),
+direttamente da EA, e il ciclo su GitHub si limita a elaborarle. Il motivo: il gestore di
+proclubstracker, a cui Peppe aveva chiesto di lasciar passare il ciclo, ha risposto che non
+ammette richieste automatiche alla sua API, nemmeno con volumi piccoli. Guardare la pagina
+del club dal proprio browser va bene. EA risponde 403 ai server di GitHub (data center, vedi
+sotto), ma da una connessione di casa risponde.
+
+`raccoglitore/raccoglitore.mjs` gira in Termux, avviato da Termux:Boot (`installa.sh` prepara
+tutto). Ogni 20 minuti:
+
+| Cosa chiede a EA | Perché |
+| --- | --- |
+| ultime partite di campionato e di playoff, con `maxResultCount=10` | senza parametro EA ne dà 5, cioè un'ora e mezza di gioco; con 10, tre ore |
+| scheda del club, giocatori, dati del club | le stesse risposte che proclubstracker ripeteva tali e quali: confrontate il 02/12/2026, chiavi identiche |
+| fino a 5 avversari mai letti o letti da più di 14 giorni | EA accetta un solo club per richiesta (con due id risponde 400) |
+
+Le amichevoli non si chiedono: non sono mai entrate nell'archivio. Il file parte **solo se c'è
+una partita nuova**, oppure ogni 6 ore per tenere freschi skill rating e giocatori; gli
+avversari si leggono solo quando il file parte. Lo scrive in `arrivi/club.json`, con
+`"fonte": "telefono"`, nella stessa forma del tasto: da lì in poi il ciclo è lo stesso, e il
+commit dice «(dal telefono)».
+
+**Perché Node e non Python.** EA sta dietro Akamai. Il 02/12/2026, dallo stesso PC e con lo
+stesso User-Agent onesto, rispondeva 403 alla libreria standard di Python e 200 al `fetch` di
+Node. Non si imita nessun browser: cambia solo il programma che fa la richiesta. Se un giorno
+Akamai respingesse anche Node, il raccoglitore lo scrive nel registro («EA non ha risposto:
+HTTP 403») e resta il tasto.
+
+**La chiave** è la quarta di Peppe, «Raccoglitore Lentoni»: fine-grained, solo questo
+repository, Contents in scrittura. Sta in `~/.lentoni/token` sul telefono, leggibile solo dal
+proprietario; `installa.sh` la chiede una volta senza mostrarla.
+
+Sul telefono: `node ~/.lentoni/raccoglitore.mjs --stato` mostra le ultime righe del registro.
+Su Samsung Termux e Termux:Boot vanno messe con batteria «Senza restrizioni», altrimenti il
+sistema le addormenta.
+
+`node test_raccoglitore.mjs` lo prova con EA e GitHub finti: il file mandato passa
+`tasto.py` (il controllo vero del ciclo), parte solo con partite nuove, non chiede
+amichevoli, passa lo sha del file presente e riprova dopo un 409, legge pochi avversari e
+non due volte, e la chiave non va mai a EA né nel registro.
+
 ### Il tasto
 
-Quando la fonte respinge i server di GitHub, le partite le manda Peppe dal suo browser,
-dove la pagina del club si legge normalmente. Il tasto è un segnalibro.
+È la riserva del raccoglitore, e lo era della fonte prima: le partite le manda Peppe dal suo
+browser, dove la pagina del club su proclubstracker si legge normalmente. Il gestore ha
+detto che dal proprio browser va bene. Peppe lo preme una o due volte a serata. Il tasto
+è un segnalibro.
 
 | Passo | Chi |
 | --- | --- |
 | Apre la pagina del club su proclubstracker e preme il segnalibro «Salva Lentoni» | Peppe |
 | Il segnalibro apre `tasto/ricevitore.html` sul sito della dashboard, chiede alla fonte la stessa risposta di `giro.sh` e la passa al ricevitore | il browser |
 | Il ricevitore controlla club e piattaforma e la salva nel repository come `arrivi/club.json` | il browser, con la chiave GitHub del dispositivo |
-| Il push fa partire un giro: se la fonte non risponde, `tasto.py` approva il file e il giro lo archivia come una risposta normale | il ciclo |
+| Il push fa partire un giro: `tasto.py` approva il file e il giro lo archivia come una risposta normale | il ciclo |
 
 Regole:
 
-- **Vince la fonte.** Il file si usa solo se la richiesta del giro fallisce.
-- **Il file si toglie appena archiviato**, anche quando ha vinto la fonte. Se restasse, ogni
-  giro con la fonte muta lo rileggerebbe e il battito direbbe «ok» per sempre.
-- **Il battito segna la fonte come «ok»**, perché le partite sono entrate e l'allarme non deve
-  suonare, ma aggiunge l'avviso «partite arrivate dal tasto»; il commit dice «(dal tasto)».
+- **Tasto e telefono scrivono lo stesso file.** Vince l'ultimo arrivato: sono due fotografie
+  delle stesse ultime partite, e l'archiviazione salta quelle già presenti. Fino al
+  02/12/2026 il file si usava solo se la richiesta del giro alla fonte falliva; da allora il
+  giro non fa richieste.
+- **Il file si toglie appena archiviato.** Se restasse, ogni giro lo rileggerebbe e il
+  battito direbbe «ok» per sempre. Il commit dice da chi è arrivato («(dal tasto)»,
+  «(dal telefono)»); senza file il battito segna «irraggiungibile», che ora vuol dire
+  «nessun dato arrivato».
 - **Un file di un altro club non si usa mai.** Il segnalibro non ha il club scritto dentro: lo
   chiede al ricevitore, che lo legge da `club.json`. Al cambio di titolo non va riscritto.
 - **La chiave sta solo nel dispositivo**, nel `localStorage` del ricevitore: è un token
@@ -330,8 +381,9 @@ leggere le sue risposte ad altri siti (CORS); se no lo dice e rimanda al tasto.
 Provato il 30/11/2026 dal telefono di Peppe: la fonte non lo permette, quindi l'icona non
 serve e la pagina d'installazione non la propone più.
 
-Si preme una volta a fine serata, e anche a metà se si giocano più di dieci partite: la fonte
-ne mostra solo le ultime dieci (vedi «Quanto può durare un buco»).
+Col raccoglitore acceso il tasto è un controllo in più, non il modo principale. Da solo
+andrebbe premuto almeno ogni dieci partite: la fonte ne mostra solo le ultime dieci (vedi
+«Quanto può durare un buco»).
 
 `tasto/` contiene ricevitore, segnalibro leggibile (`segnalibro.js`), la riga da incollare
 (`segnalibro.txt`, rigenerata da `node tasto/fai_segnalibro.js`) e la sua prova in jsdom
@@ -339,12 +391,15 @@ ne mostra solo le ultime dieci (vedi «Quanto può durare un buco»).
 un link apre GitHub con la chiave già compilata (si sceglie solo il repository) e un bottone
 si trascina nei preferiti.
 
-### Perché proclubstracker e non EA direttamente
+### Perché fino al 02/12/2026 c'era proclubstracker, e non EA direttamente
 
 Le API di EA rispondono **403 Access Denied** alle richieste che arrivano da un data
 center — verificato il 20/08/2026 da un runner GitHub. proclubstracker espone gli stessi
-identici dati, nella stessa forma, e risponde senza problemi. In compenso è il contrario
-in locale: `proclubstracker.com` non è leggibile senza un browser che esegua JavaScript.
+identici dati, nella stessa forma, e rispondeva ai runner. Ad agosto il requisito era non
+dipendere da un dispositivo di casa, e fra le fonti raggiungibili dal cloud c'era solo
+quella. Il rischio di dipendere da un sito terzo non era stato scritto: dal 29/11 la fonte
+ha bloccato i runner, e il 02/12 il gestore ha detto no alle richieste automatiche. Ora EA
+si legge da casa, col raccoglitore.
 
 ### Perché ogni ora
 
@@ -485,7 +540,9 @@ riuscito per coprire una finestra ampia, anche quando GitHub ne salta tre di fil
 | `index.html` | La dashboard pubblicata. **Generata**, non modificarla a mano. |
 | `lentoni.db` | Database SQLite con tutto lo storico. |
 | `ingest.py` | Scrive i JSON scaricati nel database. Nessuna chiamata di rete. Applica anche le **partite a mano** dichiarate in `roles.json` (vedi «Partite a mano»). |
-| `avversari.py` | Raccoglie skill rating e record dei club affrontati. |
+| `avversari.py` | Archivia skill rating e record dei club affrontati che arrivano nel file del raccoglitore. Nessuna richiesta in rete dal 02/12/2026. |
+| `raccoglitore/raccoglitore.mjs` | Gira sul telefono di Peppe: legge le partite da EA ogni 20 minuti e le scrive in `arrivi/club.json`. `raccoglitore/installa.sh` lo installa in Termux. Vedi «Il raccoglitore». |
+| `test_raccoglitore.mjs` | Prova il raccoglitore con EA e GitHub finti (vedi «Il raccoglitore»). |
 | `generate_dashboard.py` | Legge il database e assembla `index.html` dai pezzi in `modello/`. |
 | `modello/pagina.html` | Struttura della pagina, con i segnaposto `__STILE__`, `__SCRIPT__` e `__CHARTJS__`. |
 | `modello/stile.css` | Tutto il CSS. |
@@ -495,7 +552,7 @@ riuscito per coprire una finestra ampia, anche quando GitHub ne salta tre di fil
 | `icone/logo.png` | Lo stemma del club disegnato da Peppe (05/11/2026), sfondo tolto, alto 256 px: sta nel riquadro in alto a sinistra. Se non si carica, la pagina torna alle iniziali. |
 | `icone/icona-512.png` | Icona dell'app: lo stemma su fondo scuro. Anche `icona-192.png`, `icona-180.png` (quella che usa iPhone) e `icona-512-maskable.png`, con lo stemma più piccolo perché Android ritaglia l'icona in un cerchio dell'80%. |
 | `modello/geist-sub.woff2` | Font Geist (solo caratteri latini, 24 KB), incorporato nella pagina come data URI al posto di `__FONT_GEIST__` in `stile.css`: la pagina resta un file solo e non chiede nulla a terzi. Per questo la CSP ha `font-src data:`. |
-| `giro.sh` | Un singolo giro completo: scarica, aggiorna, rigenera, pubblica, batte. Con `--solo-avvio` segna solo «sono partito» ed esce, senza toccare la fonte. |
+| `giro.sh` | Un singolo giro completo: prende il file arrivato, aggiorna, rigenera, pubblica, batte. Con `--solo-avvio` segna solo «sono partito» ed esce, senza toccare la fonte. |
 | `potatura.py` | Toglie dal database il grezzo di EA che nessuno legge più. Era il **77%** del peso, e il database intero viene committato ad ogni giro con novità. |
 | `controllo_dati.py` | Dopo ogni aggiornamento confronta i numeri scritti nella pagina con quelli del database, con SQL semplice e senza fidarsi del codice che ha generato la pagina: partite (id, gol, esito), contatori del club contro l'ultimo scaricamento, gol e assist della rosa (dalla lettura con più partite di ogni giocatore, la stessa regola della pagina), valori impossibili (voto fuori da 0–10, passaggi riusciti più dei tentati). Se qualcosa non torna esce con 1 e `giro.sh` pubblica solo il database; se è il controllo stesso a non girare (uscita 2) non blocca niente. Non confronta i gol dei giocatori con quelli della squadra (su 212 partite 29 non sommano, per autogol e uscite dall'elenco) né la rosa di un titolo chiuso. |
 | `battito.py` | Lo stato dell'automazione, con la memoria dei guasti. Il ramo `stato` ha un commit solo per scelta, quindi il registro vive dentro il file: una voce per ogni **cambiamento**, non per ogni giro. |
@@ -508,7 +565,7 @@ riuscito per coprire una finestra ampia, anche quando GitHub ne salta tre di fil
 | `pagellone_fc26.json` | Il pagellone di fine stagione FC26, scritto a mano il 15/09/2026 e **congelato**: non viene ricalcolato a ogni giro, resta agganciato solo al titolo "FC 26" (vedi `README.md` più sotto). |
 | `traguardi.json` | I traguardi storici del club, scritti a mano e **congelati** come il pagellone: per ognuno le partite che l'hanno portato, la decisiva e gli eroi. La prima voce è la Divisione 1 del 07/11/2026. Vedi «Traguardi storici». |
 | `affidabilita.py` | Misura quali metriche si confermano nel tempo. Serve a decidere i pesi dell'Indice di Forza con i dati invece che a intuito. Con `--completa` misura tutte le voci, anche i pezzi della tecnica, con la divisione pari/dispari e un intervallo al 90% (ultimi risultati in `APPUNTI.md`, punto 5). |
-| `test_pipeline.py` | 165 test: ingest, duplicati, isolamento tra titoli, passaggio di titolo, qualità dei dati, modello, memoria del battito con interruzioni, esecuzioni e avvii, coerenza fra durata del ciclo e cadenza dei cron, minuti di partenza non affollati, controllo di apertura sulle pagine d'archivio, potatura del grezzo, numeri dichiarati nei testi, pagellone di fine stagione (struttura e aggancio al titolo), un nome con `</script>` che non deve chiudere il blocco dei dati, la Content-Security-Policy che ammette esattamente gli script della pagina, la carriera presa dalla lettura con più partite e messa insieme fra i titoli, i dati dell'avversario scritti per le partite nuove e recuperati dal grezzo per quelle già archiviate, le icone citate da pagine e manifest che esistono davvero, il tasto (il file di un altro club scartato, e `giro.sh` eseguito davvero con fonte muta o viva, con o senza file), l'avviso spento che non chiama GitHub, le partite fuori stagione tolte da statistiche, carriera, bilancio e conferma del mattino. |
+| `test_pipeline.py` | 167 test: ingest, duplicati, isolamento tra titoli, passaggio di titolo, qualità dei dati, modello, memoria del battito con interruzioni, esecuzioni e avvii, coerenza fra durata del ciclo e cadenza dei cron, minuti di partenza non affollati, controllo di apertura sulle pagine d'archivio, potatura del grezzo, numeri dichiarati nei testi, pagellone di fine stagione (struttura e aggancio al titolo), un nome con `</script>` che non deve chiudere il blocco dei dati, la Content-Security-Policy che ammette esattamente gli script della pagina, la carriera presa dalla lettura con più partite e messa insieme fra i titoli, i dati dell'avversario scritti per le partite nuove e recuperati dal grezzo per quelle già archiviate, le icone citate da pagine e manifest che esistono davvero, il tasto (il file di un altro club scartato, e `giro.sh` eseguito davvero con fonte muta o viva, con o senza file), l'avviso spento che non chiama GitHub, le partite fuori stagione tolte da statistiche, carriera, bilancio e conferma del mattino, il ciclo che non fa più richieste a proclubstracker (nemmeno `avversari.py`, che archivia gli avversari dal file del raccoglitore). |
 | `test_apertura.js` | 17 controlli che **aprono davvero** `index.html` in un motore HTML (jsdom): il JavaScript gira senza errori, il menu ha voci, le tabelle hanno righe, le sezioni non sono tutte visibili insieme, e i comandi **rispondono al clic** invece di limitarsi a esistere. Nato il 29/08/2026, dopo che una dashboard inutilizzabile era finita online con tutti gli altri test verdi. |
 | `test_ruoli.js` | 120 controlli su ruoli, pesi dell’indice, testa a testa, novità dell’ultima serata, scheda giocatore e collegamenti interni, eseguiti sulla pagina generata. |
 | `test_tecnica.js` | 26 controlli sulla tecnica (più la regola delle 1–2 partite nella formazione tipo): **il riquadro Tecnica deve spiegare il numero della colonna, non un altro.** Le righe devono sommare alla colonna (ogni giocatore × 3 finestre × 5 pesi), il valore scritto in ogni riga deve essere quello che produce i punti a fianco, ogni riquadro della generale deve avere il totale della sua colonna. Poi i gol subiti dei difensori (pesi, verso della scala, valore di carriera contro le righe grezze) e il testa a testa, i cui pezzi devono tornare con i riquadri stampati. Nato il 31/08/2026, quando la colonna diceva 68 e il riquadro aperto sulla stessa riga diceva 71. |
@@ -519,6 +576,7 @@ riuscito per coprire una finestra ampia, anche quando GitHub ne salta tre di fil
 | `test_traguardi.js` | 5 controlli sui traguardi: gli eroi sono esattamente chi è stato in campo in tutte le partite del traguardo, la decisiva è quella a cui i contatori di EA danno la promozione, nei Record ci sono tutti gli eroi e il risultato della decisiva, e il traguardo non compare da nessun'altra parte (la festa in Home è stata tolta l'08/11/2026). Nato il 07/11/2026. |
 | `test_avversari.js` | 3 controlli sul **livello degli avversari**: le fasce del riquadro e i conteggi «più forti / più deboli» di ogni giocatore rifatti dai dati grezzi, con le due squadre confrontate nello stesso istante; e la prova che sugli stessi dati la regola vecchia (il nostro skill rating di oggi) darebbe fasce diverse. Nato l'11/11/2026, vedi «Il livello degli avversari». |
 | `test_telefono.js` | 27 controlli sulla **vista da telefono** di Giocatori, Carriera, Partite, Serate, Avversari, Indice di Forza, Vittorie e sconfitte, Scheda osservatore, Dati squadra (la parte che era Riepilogo) e Formazione: per ognuna delle 16 statistiche del pannello, il numero grande di ogni giocatore contro `DATA.roster` (e il totale di carriera contro `DATA.carriera`), l'ordine, il pulsante che dice la scelta, l'inversione al secondo tocco, le nove tessere della riga aperta, il tocco che apre e chiude e «Apri scheda completa» che apre la scheda giusta; in Partite ogni riga (esito, avversario, risultato, tipo) e ogni intestazione di serata (le partite sotto e il saldo) contro `DATA.matches` e `DATA.serate`, anche con il filtro per tipo, e le pagelle della partita aperta contro `DATA.matchPlayers`; in Serate, per ogni serata di ogni mese del calendario, i riquadri (partite, saldo, gol), le righe delle partite, il tasto «mostra tutte» oltre la quinta e i giocatori (presenze, media, gol, assist, stelle) rifatti dalle pagelle. Se i dati non hanno una serata con due tipi di partita il test ne crea una, perché un saldo contato sul tipo sbagliato non resti senza prova. Il CSS non lo vede: va guardato a 375px in un Chromium vero. In Avversari, contro `DATA.matches` raggruppate da capo: le prime 20 per recenza, ogni riga dei 297 avversari, l'ordine, la ricerca anche fra le righe nascoste e le fasce di livello. Nell'Indice di Forza ogni riga da telefono contro le colonne della stessa riga (che `test_indice.js` rifà dai dati grezzi), il reparto scelto, i conti sui pulsanti e il pulsante della tecnica. Per le ultime quattro voci vedi «Le ultime voci di Altro sul telefono». Nato il 18/11/2026, vedi «Giocatori sul telefono», «Partite sul telefono», «Serate sul telefono», «Avversari sul telefono» e «Indice di Forza sul telefono». |
+| `test_raccoglitore.mjs` | 31 controlli sul **raccoglitore** del telefono, con EA e GitHub finti: il file mandato passa `tasto.py`, parte solo con partite nuove (o ogni 6 ore), non chiede amichevoli, chiede 10 partite e non 5, passa lo sha e riprova dopo un 409, legge al massimo 5 avversari e solo quando manda, User-Agent onesto, la chiave mai a EA né nel registro. Nato il 02/12/2026, vedi «Il raccoglitore». |
 | `test_squadra.js` | 10 controlli su **Dati squadra**: per ognuno dei tre filtri (tutte, ultimo mese, ultime 10) ogni tessera della scheda e ogni riga di «Noi contro loro» rifatte sommando `DATA.matches` e `DATA.matchPlayers`, con il numero di partite che hanno i dati dell'avversario; che i filtri contino partite diverse; la carriera della squadra di ogni titolo rifatta dalle partite **della pagina di quel titolo** (index.html e `archivio/*.html`), non dai numeri che Python mette in `DATA.carriera.squadra`; il vecchio indirizzo `#riepilogo` che porta alla pagina nuova. Nato il 01/12/2026, vedi «Dati squadra». |
 | `raw/club_search.json` | Fotografia del club presa a mano, usata per stemma e regione. **Non** per la piattaforma. |
 
@@ -938,8 +996,8 @@ momento, esattamente come lo skill rating.
 Due sole cose hanno un ritmo diverso, ed è bene saperlo quando si leggono i confronti con
 gli avversari:
 
-- lo **skill rating degli avversari** viene riscaricato solo se più vecchio di 14 giorni, al
-  massimo dieci club per giro (`avversari.py`). Un avversario affrontato oggi porta il
+- lo **skill rating degli avversari** viene riletto solo se più vecchio di 14 giorni, al
+  massimo cinque club per invio (il raccoglitore, poi `avversari.py`). Un avversario affrontato oggi porta il
   livello che aveva quando è stato interrogato, non quello di stasera;
 - **16 partite su 154 non hanno l'id dell'avversario** nei dati EA, quindi restano fuori da
   ogni confronto per forza dell'avversario. Compaiono in tutto il resto.
@@ -2218,7 +2276,7 @@ Gli script non richiedono dipendenze esterne, solo Python 3:
 
 ```bash
 python3 ingest.py --raw-dir raw --db lentoni.db
-python3 avversari.py --db lentoni.db --max-richieste 15
+python3 avversari.py --db lentoni.db --da-file arrivi/club.json
 python3 generate_dashboard.py --db lentoni.db --out index.html
 ```
 

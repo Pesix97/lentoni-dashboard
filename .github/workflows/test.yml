@@ -75,6 +75,9 @@ jobs:
       - name: La vista da telefono di Giocatori, Carriera, Partite e Serate torna con i dati
         run: node test_telefono.js /tmp/prova.html
 
+      - name: Il raccoglitore del telefono manda quello che il ciclo accetta
+        run: node test_raccoglitore.mjs
+
       - name: Sintassi degli script
         run: |
           bash -n giro.sh

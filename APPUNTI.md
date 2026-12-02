@@ -39,17 +39,25 @@ riga può restare falsa: sette giorni.
 
 ## Da fare quando capita
 
-**Raccoglitore dal telefono su EA: in programma, dopo la risposta di proclubstracker (01/12/2026).**
-Il 01/12 Peppe ha scritto al gestore di proclubstracker chiedendo di lasciar passare il ciclo
-(e dicendogli del tasto). Piano deciso con lui, da fare **solo dopo la risposta**: il telefono
-di Peppe, sempre acceso, chiede le partite direttamente a EA (`proclubs.ea.com/api/fc/...`)
-ogni 20 minuti nelle ore di gioco e le manda su GitHub come fa il tasto. Misurato il 01/12/2026:
-da una connessione di casa EA risponde 200 a una richiesta onesta (fetch di Node, User-Agent
-che nomina il progetto, nessuna imitazione di browser); dai server di GitHub la rifiuta (data
-center, già visto il 20/08/2026). Prima di affidarcisi: due o tre serate di prova accanto al
-tasto. Da sapere: Android o iPhone (su iPhone non regge, serve un altro dispositivo). Riserva
-indipendente da proclubstracker: lo stesso tasto sulla pagina del club di EA. Escluso: imitare
-Chrome per passare dai server di GitHub.
+**Raccoglitore dal telefono su EA: costruito il 02/12/2026, da installare sul telefono.**
+Il 02/12 il gestore di proclubstracker ha risposto: niente richieste automatiche alla sua API
+(anche ad altri club ha detto no); guardare la pagina dal proprio browser va bene. Lo stesso
+giorno, su decisione di Peppe:
+
+- tolte dal ciclo tutte le richieste alla fonte: `giro.sh` non scarica più niente,
+  `avversari.py` non va più in rete, `prova-fonte.yml` cancellato. `TestNienteRichiesteAutomatiche`
+  impedisce che tornino;
+- costruito `raccoglitore/raccoglitore.mjs`, che gira sul telefono di Peppe (Samsung Galaxy
+  S25, Android) in Termux e legge EA ogni 20 minuti. Provato dal PC il 02/12: EA risponde,
+  il file passa `tasto.py` e l'archiviazione (0 partite doppie). In Node e non in Python
+  perché Akamai respinge Python (vedi README);
+- il tasto resta come riserva: Peppe lo preme una o due volte a serata.
+
+**Da fare:** Peppe installa Termux e Termux:Boot (da F-Droid), crea la chiave «Raccoglitore
+Lentoni» e lancia `installa.sh`; poi due o tre serate di prova accanto al tasto, guardando nei
+commit «(dal telefono)» contro «(dal tasto)». Dopo, si può semplificare il workflow: i cron
+ogni 15 minuti non servono più, perché ogni file arrivato fa partire il suo giro con il push.
+Non toccato il 02/12 per non cambiare il ciclo prima della prova.
 
 Perché non si è fatto subito (detto a Peppe): ad agosto il requisito era non dipendere da un
 dispositivo di casa, e fra le fonti raggiungibili dal cloud c'era solo proclubstracker. Il

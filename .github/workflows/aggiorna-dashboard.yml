@@ -1,7 +1,10 @@
 # Aggiornamento automatico della dashboard Lentoni, interamente sui server GitHub.
 #
-# Perche' proclubstracker e non le API dirette di EA: EA risponde 403 alle richieste che
-# arrivano da un data center, verificato il 20/08/2026 da questo stesso runner.
+# Dal 02/12/2026 il ciclo non scarica piu' niente: elabora il file che arriva in
+# arrivi/club.json dal raccoglitore sul telefono di Peppe (EA diretto) o dal tasto. EA
+# risponde 403 ai data center (verificato il 20/08/2026 da questo stesso runner), e il
+# gestore di proclubstracker non ammette richieste automatiche alla sua API. README,
+# «Il raccoglitore».
 #
 # Perche' un ciclo invece di un solo controllo: la pianificazione di GitHub non e'
 # affidabile. Misurato il 21/08/2026, con cadenza oraria impostata, in tre ore e mezza e'

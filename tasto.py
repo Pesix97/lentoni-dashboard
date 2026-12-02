@@ -64,7 +64,7 @@ def main(argv):
         print(f"  file del tasto scartato: {motivo}")
         return 1
     shutil.copyfile(origine, destinazione)
-    print(f"  partite dal tasto, salvate alle {dati.get('salvato_il', '?')}")
+    print(f"  partite dal {dati.get('fonte') or 'tasto'}, salvate alle {dati.get('salvato_il', '?')}")
     return 0
 
 
