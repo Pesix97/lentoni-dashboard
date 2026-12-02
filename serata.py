@@ -61,9 +61,12 @@ def leggi(db, club_id, cfg):
     con.row_factory = sqlite3.Row
     partite = []
     for m in con.execute(
-        "SELECT match_id, played_at, opponent_name, goals_for, goals_against "
+        "SELECT match_id, match_type, played_at, opponent_name, goals_for, goals_against "
         "FROM matches WHERE club_id = ? ORDER BY played_at", (club_id,)
     ):
+        # Fuori stagione (02/12/2026): partite che non contano, niente ruoli da chiedere.
+        if ruoli.fuori_stagione(cfg["fuori_stagione"], m["match_type"], m["played_at"]):
+            continue
         righe = []
         for r in con.execute(
             "SELECT player_name, pos, rating, goals, assists FROM match_player_stats "

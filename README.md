@@ -508,7 +508,7 @@ riuscito per coprire una finestra ampia, anche quando GitHub ne salta tre di fil
 | `pagellone_fc26.json` | Il pagellone di fine stagione FC26, scritto a mano il 15/09/2026 e **congelato**: non viene ricalcolato a ogni giro, resta agganciato solo al titolo "FC 26" (vedi `README.md` più sotto). |
 | `traguardi.json` | I traguardi storici del club, scritti a mano e **congelati** come il pagellone: per ognuno le partite che l'hanno portato, la decisiva e gli eroi. La prima voce è la Divisione 1 del 07/11/2026. Vedi «Traguardi storici». |
 | `affidabilita.py` | Misura quali metriche si confermano nel tempo. Serve a decidere i pesi dell'Indice di Forza con i dati invece che a intuito. Con `--completa` misura tutte le voci, anche i pezzi della tecnica, con la divisione pari/dispari e un intervallo al 90% (ultimi risultati in `APPUNTI.md`, punto 5). |
-| `test_pipeline.py` | 160 test: ingest, duplicati, isolamento tra titoli, passaggio di titolo, qualità dei dati, modello, memoria del battito con interruzioni, esecuzioni e avvii, coerenza fra durata del ciclo e cadenza dei cron, minuti di partenza non affollati, controllo di apertura sulle pagine d'archivio, potatura del grezzo, numeri dichiarati nei testi, pagellone di fine stagione (struttura e aggancio al titolo), un nome con `</script>` che non deve chiudere il blocco dei dati, la Content-Security-Policy che ammette esattamente gli script della pagina, la carriera presa dalla lettura con più partite e messa insieme fra i titoli, i dati dell'avversario scritti per le partite nuove e recuperati dal grezzo per quelle già archiviate, le icone citate da pagine e manifest che esistono davvero, il tasto (il file di un altro club scartato, e `giro.sh` eseguito davvero con fonte muta o viva, con o senza file), l'avviso spento che non chiama GitHub. |
+| `test_pipeline.py` | 165 test: ingest, duplicati, isolamento tra titoli, passaggio di titolo, qualità dei dati, modello, memoria del battito con interruzioni, esecuzioni e avvii, coerenza fra durata del ciclo e cadenza dei cron, minuti di partenza non affollati, controllo di apertura sulle pagine d'archivio, potatura del grezzo, numeri dichiarati nei testi, pagellone di fine stagione (struttura e aggancio al titolo), un nome con `</script>` che non deve chiudere il blocco dei dati, la Content-Security-Policy che ammette esattamente gli script della pagina, la carriera presa dalla lettura con più partite e messa insieme fra i titoli, i dati dell'avversario scritti per le partite nuove e recuperati dal grezzo per quelle già archiviate, le icone citate da pagine e manifest che esistono davvero, il tasto (il file di un altro club scartato, e `giro.sh` eseguito davvero con fonte muta o viva, con o senza file), l'avviso spento che non chiama GitHub, le partite fuori stagione tolte da statistiche, carriera, bilancio e conferma del mattino. |
 | `test_apertura.js` | 17 controlli che **aprono davvero** `index.html` in un motore HTML (jsdom): il JavaScript gira senza errori, il menu ha voci, le tabelle hanno righe, le sezioni non sono tutte visibili insieme, e i comandi **rispondono al clic** invece di limitarsi a esistere. Nato il 29/08/2026, dopo che una dashboard inutilizzabile era finita online con tutti gli altri test verdi. |
 | `test_ruoli.js` | 120 controlli su ruoli, pesi dell’indice, testa a testa, novità dell’ultima serata, scheda giocatore e collegamenti interni, eseguiti sulla pagina generata. |
 | `test_tecnica.js` | 26 controlli sulla tecnica (più la regola delle 1–2 partite nella formazione tipo): **il riquadro Tecnica deve spiegare il numero della colonna, non un altro.** Le righe devono sommare alla colonna (ogni giocatore × 3 finestre × 5 pesi), il valore scritto in ogni riga deve essere quello che produce i punti a fianco, ogni riquadro della generale deve avere il totale della sua colonna. Poi i gol subiti dei difensori (pesi, verso della scala, valore di carriera contro le righe grezze) e il testa a testa, i cui pezzi devono tornare con i riquadri stampati. Nato il 31/08/2026, quando la colonna diceva 68 e il riquadro aperto sulla stessa riga diceva 71. |
@@ -685,6 +685,39 @@ Maverik_44_        6.43 → 6.77
 ilmille            6.97 → 7.11
 domenicocasaburi   7.40 → 7.52
 ```
+
+### Partite fuori stagione
+
+Dal 02/12/2026, su richiesta di Peppe. Finiti i nostri playoff, finché la stagione non
+riparte, le partite che si giocano EA le registra comunque come **campionato**
+(`leagueMatch`). Verificato il 02/12 chiedendo a EA i tre elenchi: le 3 partite del 01/12
+dopo i playoff sono fra quelle di campionato, l'elenco delle amichevoli è vuoto, e il club
+le conta nelle presenze in campionato (da 349 a 352) e nello skill rating (+11 con la
+vittoria). Secondo la regola di EA (FC 24 Clubs deep dive) dopo i playoff si può
+continuare a giocare in campionato: si guadagnano reputazione e skill rating, ma non punti
+per salire. In campo però si gioca da amichevole, e quelle partite sporcherebbero le medie.
+
+Nei dati niente le distingue, quindi il periodo lo apre e lo chiude Peppe a voce, nella
+chiave `fuori_stagione` di roles.json (`dal`/`al` in UTC, `al` a `null` finché la stagione
+non riparte). La regola sta in `ruoli.fuori_stagione` ed è usata da due parti:
+
+- `build_data` toglie le partite di campionato del periodo prima di tutto il resto, come le
+  righe escluse. Le loro pagelle passano dagli scarti, così la carriera EA dei giocatori (PG,
+  media voto, gol, assist) le perde. Anche il bilancio EA del club nella scheda in alto
+  (partite, V/P/S, gol) viene corretto;
+- `serata.py` non le propone alla conferma del mattino.
+- `controllo_dati.py`, che confronta la pagina col database prima di pubblicarla, legge
+  lo stesso periodo da roles.json per conto suo (in SQL, senza `ruoli.py`): le partite tolte
+  e i contatori EA meno quelle partite non sono un errore.
+
+I playoff non vengono mai toccati. Le partite restano nell'archivio e nel database: escono
+solo dalle statistiche, e chiudendo il periodo tornano.
+
+Quello che non si può togliere è **lo skill rating**: è un numero di EA, che dipende anche
+dagli avversari, e non sappiamo ricalcolarlo. Il grafico e il record «Skill rating più
+alto» mostrano quello che dice EA, compresi i movimenti delle partite fuori stagione.
+Allo stesso modo, a ottobre (playoff finiti il 20/10, campionato ripreso il 22/10 con una
+promozione la sera stessa) non c'era stato nessun periodo fuori stagione da togliere.
 
 ### La domanda del mattino
 

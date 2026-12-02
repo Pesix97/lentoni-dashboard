@@ -768,6 +768,19 @@ inutile**. Le quattro prove erano giuste, i controlli passavano, il calcolo era 
 non c'erano abbastanza partite perché dicessero qualcosa. Prima di costruire uno strumento
 di analisi conviene chiedersi se i dati bastano a farlo parlare.
 
+## Fuori stagione: lo apre e lo chiude Peppe (02/12/2026)
+
+Finiti i playoff il 01/12, Peppe ha chiesto di non contare le partite fino alla ripartenza
+della stagione: «una volta finiti i playoff io te lo dico, e il giorno in cui ricomincia la
+stagione te lo ridico». In roles.json, `fuori_stagione`, c'è il periodo aperto dal
+2026-12-01T22:20Z (dopo l'ultima di playoff, prima della prima amichevole). **Quando Peppe
+dice che la stagione è ripartita, si scrive `al` con l'ora della prima partita che conta.**
+Vedi README, «Partite fuori stagione».
+
+Lo skill rating non si corregge: è un numero di EA e non sappiamo ricalcolarlo. Il 02/12 è
+stato detto a Peppe, con la domanda se escludere almeno dal record «Skill rating più alto»
+le letture fatte fuori stagione.
+
 ## Verifiche ancora aperte
 
 **Il collaudo del ciclo: superato tre volte.** Le notti del 21, 22 e 23 agosto il ciclo

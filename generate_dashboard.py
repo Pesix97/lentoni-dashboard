@@ -27,6 +27,8 @@ import re
 import sqlite3
 from pathlib import Path
 
+import ruoli as ruoli_mod
+
 
 QUI = Path(__file__).resolve().parent
 
@@ -248,7 +250,7 @@ def assottiglia(storico, giorni_pieni=7, giorni_giornalieri=60):
 
 
 def build_data(db_path, club_id=None, esclusi=None, righe_escluse=None,
-               voto_sentinella=None):
+               voto_sentinella=None, fuori_stagione=None):
     if club_id is None:
         club_id = carica_club()["club_id"]
     # Chi ha lasciato il gruppo viene tolto QUI, prima che i dati entrino nella pagina:
@@ -378,6 +380,29 @@ def build_data(db_path, club_id=None, esclusi=None, righe_escluse=None,
     # Le partite del titolo attivo, per distinguere una voce sbagliata di roles.json da una
     # che semplicemente riguarda un titolo precedente.
     id_partite = {str(m["match_id"]) for m in matches}
+
+    # Fuori stagione (02/12/2026, vedi ruoli.fuori_stagione): le partite di campionato giocate
+    # fra la fine dei playoff e la ripartenza non contano. Escono da qui, una volta sola, come
+    # le righe escluse: ogni sezione che parte dalle partite le ignora senza saperlo. Le loro
+    # pagelle finiscono negli scarti, cosi' anche la carriera EA dei giocatori le perde; il
+    # bilancio EA del club si corregge piu' sotto. Lo skill rating no: e' un numero di EA che
+    # non sappiamo ricalcolare.
+    fuori = [m for m in matches
+             if ruoli_mod.fuori_stagione(fuori_stagione or [], m["match_type"], m["played_at"])]
+    if fuori:
+        id_fuori = {m["match_id"] for m in fuori}
+        matches = [m for m in matches if m["match_id"] not in id_fuori]
+        for m in fuori:
+            for r in fetch_all(
+                cur,
+                """SELECT player_name, MAX(rating) AS rating, MAX(goals) AS goals,
+                          MAX(assists) AS assists, MAX(mom) AS mom, MAX(red_cards) AS red_cards
+                   FROM match_player_stats WHERE match_id = ? AND club_id = ?
+                   GROUP BY player_name""",
+                (m["match_id"], club_id),
+            ):
+                accumula_scarto(r["player_name"], r)
+        print(f"  partite fuori stagione, non contate: {len(fuori)}")
     for m in matches:
         rows = fetch_all(
             cur,
@@ -458,6 +483,17 @@ def build_data(db_path, club_id=None, esclusi=None, righe_escluse=None,
     if corretti:
         print(f"  carriera corretta per {corretti} giocatori: le partite scartate (a mano o "
               f"per voto sentinella) non contano piu' nemmeno in PG e media voto")
+
+    # Il bilancio che EA tiene per il club (la scheda in alto) conta anche le partite fuori
+    # stagione: si tolgono, come per la carriera dei giocatori.
+    if fuori and latest_club:
+        latest_club = dict(latest_club)
+        for campo, valore in (("games_played", lambda m: 1), ("wins", lambda m: m["win"] or 0),
+                              ("losses", lambda m: m["loss"] or 0), ("ties", lambda m: m["tie"] or 0),
+                              ("goals", lambda m: m["goals_for"] or 0),
+                              ("goals_against", lambda m: m["goals_against"] or 0)):
+            if latest_club.get(campo) is not None:
+                latest_club[campo] = max(0, latest_club[campo] - sum(valore(m) for m in fuori))
 
     salute = calcola_salute_archivio(cur, club_id)
     data_identita = controlla_identita(cur, club_id)
@@ -775,6 +811,8 @@ def _load_role_groups(script_dir=None):
     # EA cambiasse il valore, o se si volesse spegnere la regola, basta questo file.
     # Assente o nullo = nessun filtro automatico, che e' il ripiego prudente: meglio
     # pubblicare una riga in piu' che nasconderne una vera senza accorgersene.
+    cfg["offSeason"] = ruoli_mod.periodi_fuori_stagione(raw)
+
     voto = raw.get("voto_sentinella")
     try:
         cfg["sentinelRating"] = float(voto) if voto is not None else None
@@ -990,7 +1028,8 @@ def genera_pagina(club, titoli, corrente_file, db_path, out_path, data=None, car
         data = build_data(db_path, club_id=club["club_id"],
                           esclusi=ruoli.get("exPlayers"),
                           righe_escluse=ruoli.get("excludedRows"),
-                          voto_sentinella=ruoli.get("sentinelRating"))
+                          voto_sentinella=ruoli.get("sentinelRating"),
+                          fuori_stagione=ruoli.get("offSeason"))
     # La stessa carriera su ogni pagina: la scheda di un giocatore la mostra anche
     # dall'archivio di un titolo vecchio.
     data["carriera"] = carriera or {"titoli": [], "giocatori": {}}
@@ -998,7 +1037,7 @@ def genera_pagina(club, titoli, corrente_file, db_path, out_path, data=None, car
     # pubblicate nella pagina, cosi' chi ha lasciato il club non compare da nessuna
     # parte nel file, nemmeno tra i dati grezzi, e le righe non valide sono gia' sparite.
     data["roleGroups"] = {k: v for k, v in ruoli.items()
-                          if k not in ("exPlayers", "excludedRows", "sentinelRating")}
+                          if k not in ("exPlayers", "excludedRows", "sentinelRating", "offSeason")}
     data["serateAperte"] = serate_da_confermare(data["matches"])
     data["serate"] = elenco_serate(data["matches"])
     data["titolo"] = club.get("titolo") or ""
@@ -1087,7 +1126,8 @@ def main():
     dati = [build_data(args.db, club_id=t["club_id"],
                        esclusi=ruoli.get("exPlayers"),
                        righe_escluse=ruoli.get("excludedRows"),
-                       voto_sentinella=ruoli.get("sentinelRating")) for t in titoli]
+                       voto_sentinella=ruoli.get("sentinelRating"),
+                       fuori_stagione=ruoli.get("offSeason")) for t in titoli]
     carriera = carriera_nel_club(titoli, dati)
     carriera["squadra"] = squadra_per_titolo(titoli, dati)
 

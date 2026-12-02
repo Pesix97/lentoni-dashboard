@@ -16,6 +16,7 @@ Le regole, in ordine di precedenza:
 """
 
 import json
+from datetime import datetime
 from pathlib import Path
 
 QUI = Path(__file__).resolve().parent
@@ -115,6 +116,7 @@ def carica(percorso=None):
                        for e in (raw.get("esclusioni_partita") or [])},
         "ex": set(raw.get("ex_giocatori") or []),
         "sentinella": raw.get("voto_sentinella"),
+        "fuori_stagione": periodi_fuori_stagione(raw),
         # Confermata e chiusa non sono la stessa cosa - la prima e' stata verificata da
         # chi ha giocato, la seconda no - ma per chi deve decidere se riproporre una
         # serata valgono uguale: in entrambi i casi non c'e' piu' niente da chiedere.
@@ -146,6 +148,42 @@ def gruppo(cfg, nome, pos, match_id):
     if pos == cfg["etichette"].get(nome):
         return cfg["gruppi"][nome]
     return cfg["macro"].get(pos)
+
+
+def periodi_fuori_stagione(raw):
+    """I periodi «fuori stagione» di roles.json, come coppie (dal, al) in UTC; al = None se aperto.
+
+    Dal 02/12/2026, su richiesta di Peppe. Finiti i propri playoff, finche' la stagione non
+    riparte, le partite che si giocano EA le chiama comunque di campionato (leagueMatch):
+    muovono lo skill rating ma non danno punti per salire di divisione, e in campo si gioca
+    da amichevole. Nei dati non c'e' niente che le distingua, quindi il periodo lo apre e lo
+    chiude Peppe a voce. Una voce malformata si ignora e si dice: meglio contare una partita
+    in piu' che nasconderne una vera.
+    """
+    periodi = []
+    for v in raw.get("fuori_stagione") or []:
+        try:
+            dal = datetime.fromisoformat(v["dal"].replace("Z", "+00:00"))
+            al = v.get("al")
+            al = datetime.fromisoformat(al.replace("Z", "+00:00")) if al else None
+            if dal.tzinfo is None or (al is not None and al.tzinfo is None):
+                raise ValueError("senza fuso orario")
+        except (KeyError, TypeError, ValueError, AttributeError) as exc:
+            print(f"  attenzione: periodo fuori stagione malformato in roles.json, ignorato: {v!r} ({exc})")
+            continue
+        periodi.append((dal, al))
+    return periodi
+
+
+def fuori_stagione(periodi, match_type, played_at):
+    """True se la partita e' di campionato e cade in un periodo fuori stagione.
+
+    I playoff non si toccano mai: sono la parte della stagione che conta di piu'.
+    """
+    if match_type != "leagueMatch" or not periodi:
+        return False
+    t = datetime.fromisoformat(str(played_at).replace("Z", "+00:00"))
+    return any(dal <= t and (al is None or t < al) for dal, al in periodi)
 
 
 def conta(cfg, nome, pos, match_id, rating):

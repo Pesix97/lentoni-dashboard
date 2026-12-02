@@ -2583,6 +2583,22 @@
       ]
     }
   ],
+  "_fuori_stagione": [
+    "Periodi in cui le partite di campionato NON contano: dalla fine dei nostri playoff alla",
+    "ripartenza della stagione. EA le chiama comunque di campionato (muovono lo skill rating,",
+    "non danno punti per salire), ma si gioca da amichevole e sporcherebbero le medie.",
+    "",
+    "Li apre e li chiude Peppe a voce: nei dati non c'e' modo di riconoscerli. 'dal' e 'al'",
+    "in UTC; 'al' a null finche' la stagione non riparte. I playoff non vengono mai toccati.",
+    "Le partite restano nell'archivio: escono solo dalle statistiche. Vedi README, «Fuori stagione»."
+  ],
+  "fuori_stagione": [
+    {
+      "dal": "2026-12-01T22:20:00Z",
+      "al": null,
+      "motivo": "finiti i playoff il 01/12 (ultima di playoff alle 23:14 ora italiana), detto da Peppe il 02/12"
+    }
+  ],
   "_serate_confermate": [
     "Le serate di gioco per cui qualcuno ha confermato che i ruoli sono giusti.",
     "",

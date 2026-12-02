@@ -1249,6 +1249,109 @@ class TestEsclusioni(BaseConArchivio):
         self.assertNotIn("excludedRows", out.read_text(encoding="utf-8"))
 
 
+class TestFuoriStagione(BaseConArchivio):
+    """Il periodo «fuori stagione» di roles.json (02/12/2026): finiti i playoff, finche' la
+    stagione non riparte, le partite di campionato non contano. I valori attesi si contano
+    dal database, riga per riga, non da quello che build_data restituisce."""
+
+    def _periodo(self, n):
+        """Un periodo aperto che copre le ultime n partite di campionato dell'archivio di prova."""
+        con = sqlite3.connect(self.db)
+        righe = con.execute(
+            "SELECT match_id, played_at FROM matches WHERE club_id=? AND match_type='leagueMatch' "
+            "ORDER BY played_at DESC LIMIT ?", (CLUB, n)).fetchall()
+        con.close()
+        self.assertEqual(len(righe), n, "archivio di prova troppo corto")
+        dal = datetime.fromisoformat(righe[-1][1])
+        return [(dal, None)], {r[0] for r in righe}
+
+    def test_la_regola(self):
+        sys.path.insert(0, str(QUI))
+        import ruoli
+        dal = datetime(2026, 12, 1, 22, 20, tzinfo=timezone.utc)
+        al = datetime(2026, 12, 10, 12, 0, tzinfo=timezone.utc)
+        aperto, chiuso = [(dal, None)], [(dal, al)]
+        self.assertTrue(ruoli.fuori_stagione(aperto, "leagueMatch", "2026-12-01T22:38:26+00:00"))
+        self.assertFalse(ruoli.fuori_stagione(aperto, "playoffMatch", "2026-12-01T22:38:26+00:00"),
+                         "i playoff non si toccano mai")
+        self.assertFalse(ruoli.fuori_stagione(aperto, "leagueMatch", "2026-12-01T22:14:47+00:00"),
+                         "prima dell'inizio conta")
+        self.assertFalse(ruoli.fuori_stagione(chiuso, "leagueMatch", "2026-12-10T12:00:00+00:00"),
+                         "dalla ripartenza in poi conta")
+        self.assertTrue(ruoli.fuori_stagione(chiuso, "leagueMatch", "2026-12-10T11:59:59+00:00"))
+        self.assertFalse(ruoli.fuori_stagione([], "leagueMatch", "2026-12-01T22:38:26+00:00"))
+        with contextlib.redirect_stdout(io.StringIO()) as out:
+            letti = ruoli.periodi_fuori_stagione({"fuori_stagione": [
+                {"dal": "2026-12-01T22:20:00Z", "al": None},
+                {"dal": "1 dicembre"}, {"al": "2026-12-03T00:00:00Z"},
+                {"dal": "2026-12-01T22:20:00"}]})
+        self.assertEqual(letti, aperto, "le voci malformate (anche senza fuso) vanno ignorate")
+        self.assertEqual(out.getvalue().count("ignorato"), 3)
+
+    def test_le_partite_escono_da_tutto(self):
+        sys.path.insert(0, str(QUI))
+        import generate_dashboard as gd
+        periodo, fuori = self._periodo(3)
+        prima = gd.build_data(str(self.db), club_id=CLUB, voto_sentinella=None)
+        with contextlib.redirect_stdout(io.StringIO()):
+            dopo = gd.build_data(str(self.db), club_id=CLUB, voto_sentinella=None,
+                                 fuori_stagione=periodo)
+        ids_prima = {m["match_id"] for m in prima["matches"]}
+        ids_dopo = {m["match_id"] for m in dopo["matches"]}
+        self.assertEqual(ids_prima - ids_dopo, fuori)
+        self.assertTrue(fuori.isdisjoint(dopo["matchPlayers"]))
+
+        # La carriera EA di ognuno perde esattamente le sue presenze in quelle partite.
+        con = sqlite3.connect(self.db)
+        presenze = {}
+        for (nome,) in con.execute(
+                f"SELECT DISTINCT match_id || '|' || player_name FROM match_player_stats "
+                f"WHERE club_id=? AND match_id IN ({','.join('?' * len(fuori))})",
+                (CLUB, *fuori)):
+            n = nome.split("|", 1)[1]
+            presenze[n] = presenze.get(n, 0) + 1
+        esiti = con.execute(
+            f"SELECT SUM(win), SUM(loss), SUM(tie) FROM matches WHERE club_id=? "
+            f"AND match_id IN ({','.join('?' * len(fuori))})", (CLUB, *fuori)).fetchone()
+        con.close()
+        rosa_prima = {r["player_name"]: r for r in prima["roster"]}
+        verificati = 0
+        for r in dopo["roster"]:
+            p = rosa_prima[r["player_name"]]
+            atteso = max(0, (p["games_played"] or 0) - presenze.get(r["player_name"], 0))
+            self.assertEqual(r["games_played"], atteso, r["player_name"])
+            verificati += r["player_name"] in presenze
+        self.assertGreater(verificati, 0, "nessun giocatore delle partite tolte e' in rosa")
+
+        # Il bilancio EA del club.
+        lp, ld = prima["latest"], dopo["latest"]
+        self.assertEqual(lp["games_played"] - ld["games_played"], len(fuori))
+        self.assertEqual((lp["wins"] - ld["wins"], lp["losses"] - ld["losses"], lp["ties"] - ld["ties"]),
+                         tuple(int(x or 0) for x in esiti))
+        # Lo skill rating resta quello di EA: non lo sappiamo ricalcolare.
+        self.assertEqual(lp["skill_rating"], ld["skill_rating"])
+
+    def test_senza_periodo_non_cambia_niente(self):
+        sys.path.insert(0, str(QUI))
+        import generate_dashboard as gd
+        a = gd.build_data(str(self.db), club_id=CLUB, voto_sentinella=None)
+        b = gd.build_data(str(self.db), club_id=CLUB, voto_sentinella=None, fuori_stagione=[])
+        self.assertEqual(json.dumps(a, sort_keys=True, default=str),
+                         json.dumps(b, sort_keys=True, default=str))
+
+    def test_la_conferma_delle_serate_le_salta(self):
+        sys.path.insert(0, str(QUI))
+        import ruoli, serata
+        periodo, fuori = self._periodo(2)
+        cfg = ruoli.carica(QUI / "roles.json")
+        cfg["fuori_stagione"] = periodo
+        ids = {p["id"] for p in serata.leggi(str(self.db), CLUB, cfg)}
+        self.assertTrue({str(i) for i in fuori}.isdisjoint(ids))
+        cfg["fuori_stagione"] = []
+        ids = {p["id"] for p in serata.leggi(str(self.db), CLUB, cfg)}
+        self.assertTrue({str(i) for i in fuori} <= ids)
+
+
 class TestPassaggioDiTitolo(BaseConArchivio):
     """Il giorno in cui si passa a FC 27, e i due giorni prima.
 
@@ -2365,11 +2468,54 @@ class TestControlloDati(BaseConArchivio):
         con.close()
 
     def _una_partita(self):
+        """L'ultima partita che sta nella pagina: non una fuori stagione (02/12/2026), che
+        dalla pagina e' tolta apposta."""
+        sys.path.insert(0, str(QUI))
+        import ruoli
+        periodi = ruoli.carica(QUI / "roles.json")["fuori_stagione"]
         con = sqlite3.connect(self.db)
-        r = con.execute("SELECT match_id, goals_for, goals_against FROM matches WHERE club_id=? "
-                        "ORDER BY ts DESC LIMIT 1", (CLUB_ATTIVO,)).fetchone()
+        for r in con.execute("SELECT match_id, goals_for, goals_against, match_type, played_at "
+                             "FROM matches WHERE club_id=? ORDER BY ts DESC", (CLUB_ATTIVO,)):
+            if not ruoli.fuori_stagione(periodi, r[3], r[4]):
+                con.close()
+                return r[:3]
         con.close()
-        return r
+        self.fail("nessuna partita nella pagina")
+
+    def test_le_partite_fuori_stagione_tornano(self):
+        """Pagina con un periodo fuori stagione: le partite tolte e i contatori EA meno quelle
+        partite non sono un errore. E se la pagina le tenesse, il controllo lo direbbe."""
+        sys.path.insert(0, str(QUI))
+        import controllo_dati
+        con = sqlite3.connect(self.db)
+        ultime = con.execute("SELECT played_at FROM matches WHERE club_id=? AND match_type='leagueMatch' "
+                             "ORDER BY played_at DESC LIMIT 2", (CLUB_ATTIVO,)).fetchall()
+        con.close()
+        roles = json.loads((QUI / "roles.json").read_text(encoding="utf-8"))
+        roles["fuori_stagione"] = [{"dal": ultime[-1][0], "al": None}]
+        prova = self.tmp / "roles_prova.json"
+        prova.write_text(json.dumps(roles), encoding="utf-8")
+        periodi = controllo_dati.periodi_fuori_stagione(prova)
+        self.assertEqual(len(periodi), 1)
+        # La pagina tolta a mano con la regola vera della dashboard.
+        import generate_dashboard as gd
+        with contextlib.redirect_stdout(io.StringIO()):
+            dati = gd.build_data(str(self.db), club_id=CLUB_ATTIVO,
+                                 fuori_stagione=gd.ruoli_mod.periodi_fuori_stagione(roles),
+                                 voto_sentinella=gd.load_role_groups().get("sentinelRating"),
+                                 esclusi=gd.load_role_groups().get("exPlayers"),
+                                 righe_escluse=gd.load_role_groups().get("excludedRows"))
+        dati["club"] = {"club_id": CLUB_ATTIVO}
+        db = sqlite3.connect(f"file:{self.db}?mode=ro", uri=True)
+        db.row_factory = sqlite3.Row
+        try:
+            self.assertEqual(controllo_dati.controlla(db, dati, periodi), [])
+            # Senza periodo nel controllo, la stessa pagina deve risultare sbagliata.
+            out = chr(10).join(controllo_dati.controlla(db, dati, []))
+        finally:
+            db.close()
+        self.assertIn("nel database ma non nella pagina: 2", out)
+        self.assertIn("games_played", out)
 
     def test_una_pagina_appena_generata_torna(self):
         codice, out = self._esito()

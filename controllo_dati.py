@@ -39,6 +39,8 @@ import argparse
 import json
 import sqlite3
 import sys
+from datetime import datetime, timezone
+from pathlib import Path
 
 MAX_ELENCO = 12   # righe di dettaglio per controllo: il resto si riassume con un conteggio
 
@@ -50,9 +52,43 @@ def leggi_dati(percorso):
     return json.loads(testo[inizio:testo.index(";\n", inizio)])
 
 
-def controlla(db, dati):
+def periodi_fuori_stagione(percorso=None):
+    """I periodi «fuori stagione» di roles.json (02/12/2026) come stringhe UTC nel formato di
+    `played_at`, cosi' il confronto si fa in SQL. Letti qui, non da ruoli.py: il controllo
+    deve restare indipendente dalla regola che controlla. Voci malformate ignorate, come fa
+    la pagina."""
+    p = Path(percorso) if percorso else Path(__file__).resolve().parent / "roles.json"
+    try:
+        voci = json.loads(p.read_text(encoding="utf-8")).get("fuori_stagione") or []
+    except (OSError, ValueError):
+        return []
+
+    def iso(v):
+        t = datetime.fromisoformat(v.replace("Z", "+00:00"))
+        if t.tzinfo is None:
+            raise ValueError
+        return t.astimezone(timezone.utc).strftime("%Y-%m-%dT%H:%M:%S+00:00")
+    periodi = []
+    for v in voci:
+        try:
+            periodi.append((iso(v["dal"]), iso(v["al"]) if v.get("al") else None))
+        except (KeyError, TypeError, ValueError, AttributeError):
+            continue
+    return periodi
+
+
+def controlla(db, dati, periodi=None):
     """Ritorna la lista dei problemi, ciascuno una riga leggibile. Lista vuota = tutto torna."""
     problemi = []
+    if periodi is None:
+        periodi = periodi_fuori_stagione()
+    # Le partite di campionato fuori stagione non stanno nella pagina, e i contatori della
+    # pagina sono il dato EA meno quelle partite (README, «Partite fuori stagione»).
+    filtro = " OR ".join("(played_at >= ?" + (" AND played_at < ?)" if al else ")")
+                         for _, al in periodi) or "0"
+    argomenti = [x for dal, al in periodi for x in ((dal, al) if al else (dal,))]
+    fuori = {str(r[0]) for r in db.execute(
+        f"SELECT match_id FROM matches WHERE match_type='leagueMatch' AND ({filtro})", argomenti)}
 
     def segnala(titolo, voci):
         if not voci:
@@ -69,6 +105,8 @@ def controlla(db, dati):
     nel_db = {str(r["match_id"]): r for r in db.execute(
         "SELECT match_id, goals_for, goals_against, win, loss, tie FROM matches WHERE club_id=?",
         (club_id,))}
+    tutte_nel_db = nel_db   # il punto 2 guarda anche le partite fuori stagione
+    nel_db = {k: r for k, r in nel_db.items() if k not in fuori}
     in_pagina = {str(m["match_id"]): m for m in dati.get("matches", [])}
     segnala("partite nella pagina ma non nel database del club",
             [f"{k}" for k in in_pagina if k not in nel_db])
@@ -88,7 +126,7 @@ def controlla(db, dati):
 
     # 2. esito coerente con i gol, letto dal solo database
     incoerenti = []
-    for k, r in nel_db.items():
+    for k, r in tutte_nel_db.items():
         gf, gs = r["goals_for"], r["goals_against"]
         atteso = (int(gf > gs), int(gf < gs), int(gf == gs))
         if (int(r["win"]), int(r["loss"]), int(r["tie"])) != atteso:
@@ -102,9 +140,21 @@ def controlla(db, dati):
     latest = dati.get("latest") or {}
     if ultimo is not None:
         campi = ("wins", "losses", "ties", "games_played", "goals", "goals_against", "skill_rating")
+        atteso = {c: ultimo[c] for c in campi}
+        if fuori:
+            segnaposti = ",".join("?" * len(fuori))
+            t = db.execute(
+                f"SELECT COUNT(*), SUM(win), SUM(loss), SUM(tie), SUM(goals_for), SUM(goals_against) "
+                f"FROM matches WHERE club_id=? AND match_id IN ({segnaposti})",
+                (club_id, *fuori)).fetchone()
+            for c, v in zip(("games_played", "wins", "losses", "ties", "goals", "goals_against"), t):
+                if atteso[c] is not None:
+                    atteso[c] = max(0, atteso[c] - (v or 0))
         segnala("contatori in alto diversi dall'ultimo scaricamento",
-                [f"{c}: database {ultimo[c]}, pagina {latest.get(c)}"
-                 for c in campi if ultimo[c] != latest.get(c)])
+                [f"{c}: database {atteso[c]}"
+                 + (f" (EA {ultimo[c]}, meno le partite fuori stagione)" if atteso[c] != ultimo[c] else "")
+                 + f", pagina {latest.get(c)}"
+                 for c in campi if atteso[c] != latest.get(c)])
         if ultimo["wins"] + ultimo["losses"] + ultimo["ties"] != ultimo["games_played"]:
             problemi.append(
                 f"V+P+S non fa le partite giocate nell'ultimo scaricamento: "
@@ -138,9 +188,21 @@ def controlla(db, dati):
             "    PARTITION BY player_name ORDER BY games_played DESC, fetched_at DESC) AS posto"
             "  FROM member_stats_history WHERE club_id=?"
             ") WHERE posto = 1", (club_id,))}
+        # Gol e assist delle partite fuori stagione si tolgono dalla lettura di EA.
+        tolti = {}
+        if fuori:
+            for r in db.execute(
+                    f"SELECT player_name, SUM(g), SUM(a) FROM ("
+                    f"  SELECT match_id, player_name, MAX(goals) AS g, MAX(assists) AS a"
+                    f"  FROM match_player_stats WHERE club_id=? AND match_id IN ({','.join('?' * len(fuori))})"
+                    f"  GROUP BY match_id, player_name) GROUP BY player_name", (club_id, *fuori)):
+                tolti[r[0]] = (r[1] or 0, r[2] or 0)
         errori = []
         for r in dati.get("roster", []):
             n = r["player_name"]
+            if n in ref and n in tolti:
+                ref[n] = {"goals": max(0, (ref[n]["goals"] or 0) - tolti[n][0]),
+                          "assists": max(0, (ref[n]["assists"] or 0) - tolti[n][1])}
             if n not in ref:
                 errori.append(f"{n}: in rosa nella pagina ma assente dalle letture dei giocatori")
             elif (ref[n]["goals"], ref[n]["assists"]) != (r["goals"], r["assists"]):
