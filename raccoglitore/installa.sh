@@ -47,6 +47,9 @@ echo "$(date -u '+%d/%m %H:%M') UTC  lanciato (pid $!)" >> "$D/avvio.txt"
 AVVIO
 chmod +x "$HOME/.termux/boot/lentoni.sh"
 
+# La scorciatoia: in Termux basta scrivere «stato».
+grep -q "alias stato=" "$HOME/.bashrc" 2>/dev/null ||   echo "alias stato='node ~/.lentoni/raccoglitore.mjs --stato'" >> "$HOME/.bashrc"
+
 echo "5/5  Prova e partenza"
 node "$DOVE/raccoglitore.mjs" --prova
 # Riparte con la versione appena scaricata.
@@ -57,4 +60,4 @@ node "$DOVE/raccoglitore.mjs" --stato
 echo "--- avvio ---"; tail -n 3 "$DOVE/avvio.txt"
 echo
 echo "Fatto. Il raccoglitore gira: un giro ogni 20 minuti."
-echo "Per vedere cosa fa:  node ~/.lentoni/raccoglitore.mjs --stato"
+echo "Per vedere cosa fa: scrivi  stato  (da una sessione nuova di Termux)"
