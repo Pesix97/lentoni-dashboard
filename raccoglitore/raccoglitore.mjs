@@ -225,8 +225,11 @@ async function main(modo = "--una-volta") {
   if (modo === "--prova") return giro(true);
   if (modo === "--una-volta") return giro();
   if (modo === "--stato") {
-    const f = file("registro.txt");
-    console.log(fs.existsSync(f) ? fs.readFileSync(f, "utf8").split("\n").filter(Boolean).slice(-15).join("\n") : "registro vuoto");
+    const f = file("registro.txt"), a = file("avvio.txt");
+    const coda = (n, k) => fs.readFileSync(n, "utf8").split("\n").filter(Boolean).slice(-k).join("\n");
+    console.log(`adesso: ${iso().slice(11, 16)} UTC`);
+    console.log(fs.existsSync(f) ? coda(f, 15) : "registro vuoto");
+    if (fs.existsSync(a)) console.log("--- avvio ---\n" + coda(a, 4));
     return 0;
   }
   if (modo === "--ciclo") {

@@ -31,11 +31,19 @@ chmod 600 "$DOVE/token"
 echo "4/5  Avvio automatico (Termux:Boot)"
 cat > "$HOME/.termux/boot/lentoni.sh" <<'AVVIO'
 #!/data/data/com.termux/files/usr/bin/sh
-# Tiene sveglio Termux e avvia il raccoglitore, se non gira gia'.
+# Tiene sveglio Termux e avvia il raccoglitore, se non gira gia'. Ogni passo lascia una riga
+# in ~/.lentoni/avvio.txt: se dopo un riavvio non c'e' niente, Termux:Boot non l'ha lanciato.
+D="$HOME/.lentoni"
+echo "$(date -u '+%d/%m %H:%M') UTC  avvio chiamato" >> "$D/avvio.txt"
 termux-wake-lock
-P="$HOME/.lentoni/pid"
-if [ -f "$P" ] && kill -0 "$(cat "$P")" 2>/dev/null; then exit 0; fi
-nohup node "$HOME/.lentoni/raccoglitore.mjs" --ciclo >/dev/null 2>&1 &
+# Gira gia'? Si guarda il comando del processo, non solo il numero: dopo un riavvio lo
+# stesso numero puo' appartenere a un altro processo, e l'avvio rinuncerebbe a torto.
+if [ -f "$D/pid" ] && grep -q raccoglitore "/proc/$(cat "$D/pid")/cmdline" 2>/dev/null; then
+  echo "$(date -u '+%d/%m %H:%M') UTC  gia' acceso, niente da fare" >> "$D/avvio.txt"
+  exit 0
+fi
+nohup node "$D/raccoglitore.mjs" --ciclo >> "$D/avvio.txt" 2>&1 &
+echo "$(date -u '+%d/%m %H:%M') UTC  lanciato (pid $!)" >> "$D/avvio.txt"
 AVVIO
 chmod +x "$HOME/.termux/boot/lentoni.sh"
 
@@ -46,6 +54,7 @@ if [ -f "$DOVE/pid" ]; then kill "$(cat "$DOVE/pid")" 2>/dev/null || true; rm -f
 sh "$HOME/.termux/boot/lentoni.sh"
 sleep 3
 node "$DOVE/raccoglitore.mjs" --stato
+echo "--- avvio ---"; tail -n 3 "$DOVE/avvio.txt"
 echo
 echo "Fatto. Il raccoglitore gira: un giro ogni 20 minuti."
 echo "Per vedere cosa fa:  node ~/.lentoni/raccoglitore.mjs --stato"
