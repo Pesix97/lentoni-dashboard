@@ -59,6 +59,15 @@ commit «(dal telefono)» contro «(dal tasto)». Dopo, si può semplificare il 
 ogni 15 minuti non servono più, perché ogni file arrivato fa partire il suo giro con il push.
 Non toccato il 02/12 per non cambiare il ciclo prima della prova.
 
+**Dopo la prima serata col raccoglitore: la carriera completa dei giocatori (deciso con Peppe
+il 02/12/2026).** EA ha `members/career/stats?platform=…&clubId=…`, che proclubstracker non
+passava: per ogni membro partite, gol, assist, MVP e media voto su tutta la piattaforma, non
+solo con i Lentoni (provato il 02/12: risponde 200, voci `name, proPos, gamesPlayed, goals,
+assists, manOfTheMatch, ratingAve, prevGoals, favoritePosition`). Da aggiungere al raccoglitore
+e alla scheda del giocatore. Scartata invece `allTimeLeaderboard/search`: ha «punti» e
+«divisione attuale», ma il 02/12 diceva 125 partite e 15 di playoff, i numeri del 22/10. EA
+non la aggiorna.
+
 Perché non si è fatto subito (detto a Peppe): ad agosto il requisito era non dipendere da un
 dispositivo di casa, e fra le fonti raggiungibili dal cloud c'era solo proclubstracker. Il
 rischio di dipendere da un sito terzo non è mai stato scritto, né preparata una riserva.
