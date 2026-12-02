@@ -81,6 +81,16 @@ const PERSONALI = {
   gaGiocatore: p => (p.goals || 0) + (p.assists || 0), votoGiocatore: p => p.rating || 0,
   passaggiGiocatore: p => p.passes_made || 0, contrastiGiocatore: p => p.tackles_made || 0,
 };
+// I periodi fuori stagione letti da roles.json, non da DATA: la pagina potrebbe averli persi
+// per strada, e il test lo deve vedere (02/12/2026). Le letture del club fatte li' dentro non
+// valgono per il record dello skill rating.
+const PERIODI = (() => {
+  try {
+    return (JSON.parse(fs.readFileSync(require("path").join(__dirname, "roles.json"), "utf-8")).fuori_stagione || [])
+      .map(p => [Date.parse(p.dal), p.al ? Date.parse(p.al) : Infinity]).filter(([a]) => !isNaN(a));
+  } catch (e) { return []; }
+})();
+const fuoriStagione = t => PERIODI.some(([a, b]) => Date.parse(t) >= a && Date.parse(t) < b);
 function prestazioni(lista, limite) {
   const r = {
     serieVittorie: serie(lista, m => m.win),
@@ -90,7 +100,7 @@ function prestazioni(lista, limite) {
     golPartita: lista.map(m => ({ v: m.goals_for, chi: null, t: m.played_at, giorno: giorno(m) })),
     vittorieSerata: perSerata(lista).map(g => ({ v: g.filter(m => m.win).length, chi: null, t: g[g.length - 1].played_at, giorno: giorno(g[0]) })),
     golSerata: perSerata(lista).map(g => ({ v: g.reduce((t, m) => t + m.goals_for, 0), chi: null, t: g[g.length - 1].played_at, giorno: giorno(g[0]) })),
-    skillRating: (DATA.history || []).filter(h => h.skill_rating && (!limite || h.fetched_at < limite)).map(h => ({ v: h.skill_rating, chi: null, t: h.fetched_at, giorno: null })),
+    skillRating: (DATA.history || []).filter(h => h.skill_rating && (!limite || h.fetched_at < limite) && !fuoriStagione(h.fetched_at)).map(h => ({ v: h.skill_rating, chi: null, t: h.fetched_at, giorno: null })),
     golSerataGiocatore: [], serieGolGiocatore: [],
   };
   for (const k in PERSONALI) r[k] = [];
@@ -338,6 +348,35 @@ const num = s => { const m = String(s).match(/-?\d+(?:\.\d+)?/); return m ? pars
     if (!attesa && d2.querySelector(".home-duo").nextElementSibling !== d2.getElementById("andamento"))
       errC2.push("in corso, il resoconto non sta sopra il grafico");
     verifica(`e con l'orologio spostato: serata ${attesa ? "finita" : "in corso"}`, errC2);
+  }
+
+  // Fuori stagione: una lettura altissima del club dentro il periodo non deve diventare il
+  // record. Si mette nella pagina una lettura finta, sopra ogni valore vero, e si guarda cosa
+  // stampa. Con il periodo tolto la stessa lettura deve vincere, se no la prova non prova niente.
+  if (!FINO_A && PERIODI.length) {
+    const finta = new Date(Math.min(PERIODI[0][0] + 3600 * 1000, Date.now())).toISOString();
+    const leggiRecord = async (fuori) => {
+      const D2 = { ...DATA, fuoriStagione: fuori,
+        history: [...(DATA.history || []), { ...(DATA.history || []).slice(-1)[0], fetched_at: finta, skill_rating: 9999 }] };
+      const pagina = html.slice(0, ini) + JSON.stringify(D2).replace(/</g, "\\u003c") + html.slice(fineDati);
+      const dom3 = new JSDOM(pagina.replace(/<script id="lib-chartjs">[\s\S]*?<\/script>/, ""), {
+        runScripts: "dangerously", pretendToBeVisual: true, url: "https://pesix97.github.io/lentoni-dashboard/",
+        beforeParse(w) {
+          w.Chart = function () { return { destroy() {}, update() {} }; }; w.Chart.register = nulla;
+          w.HTMLCanvasElement.prototype.getContext = () => new Proxy({}, { get: (_, k) => k === "measureText" ? () => ({ width: 10 }) : k === "createLinearGradient" ? () => ({ addColorStop: nulla }) : nulla });
+          w.scrollTo = nulla;
+        },
+      });
+      await new Promise(r => setTimeout(r, 1000));
+      return num(T(dom3.window.document.querySelector('#record tr[data-record="skillRating"] td[data-label="Valore"]')));
+    };
+    const conPeriodo = await leggiRecord(DATA.fuoriStagione);
+    const senza = await leggiRecord([]);
+    const errFS = [];
+    if (!(DATA.fuoriStagione || []).length) errFS.push("roles.json ha un periodo fuori stagione ma la pagina no");
+    if (conPeriodo === 9999) errFS.push("una lettura fuori stagione e' diventata il record");
+    if (senza !== 9999) errFS.push(`senza periodo la lettura finta doveva vincere, la pagina stampa ${senza}`);
+    verifica("lo skill rating fuori stagione non fa record", errFS);
   }
 
   if (FINO_A) {

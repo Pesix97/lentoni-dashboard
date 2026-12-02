@@ -772,8 +772,12 @@ I playoff non vengono mai toccati. Le partite restano nell'archivio e nel databa
 solo dalle statistiche, e chiudendo il periodo tornano.
 
 Quello che non si può togliere è **lo skill rating**: è un numero di EA, che dipende anche
-dagli avversari, e non sappiamo ricalcolarlo. Il grafico e il record «Skill rating più
-alto» mostrano quello che dice EA, compresi i movimenti delle partite fuori stagione.
+dagli avversari, e non sappiamo ricalcolarlo. Il grafico mostra quello che dice EA, compresi
+i movimenti delle partite fuori stagione. Il record «Skill rating più alto» invece ignora le
+letture del club prese dentro un periodo fuori stagione (dal 02/12/2026, su richiesta di
+Peppe: «tieni conto solo di stagione e playoff»): la pagina riceve i periodi in
+`DATA.fuoriStagione`, e `test_record.js` li rilegge da roles.json e prova con una lettura
+finta a 9999 dentro il periodo, che non deve diventare il record.
 Allo stesso modo, a ottobre (playoff finiti il 20/10, campionato ripreso il 22/10 con una
 promozione la sera stessa) non c'era stato nessun periodo fuori stagione da togliere.
 

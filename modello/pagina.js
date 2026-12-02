@@ -1287,10 +1287,12 @@ const DEFINIZIONI_RECORD = [
         dettaglio: `in ${partite.length} partite` };
     }) },
   // Lo skill rating non e' un dato di partita: lo si legge dalle istantanee del club, fino al
-  // limite di tempo dato (per il confronto con "prima dell'ultima serata").
+  // limite di tempo dato (per il confronto con "prima dell'ultima serata"). Le letture fatte
+  // fuori stagione non contano (02/12/2026): EA muove il numero anche in quelle partite, che
+  // dalle statistiche sono tolte. README, «Partite fuori stagione».
   { chiave: "skillRating", tipo: "squadra", eti: "Skill rating più alto", unita: "",
     candidati: (P, limite) => (DATA.history || [])
-      .filter(h => h.skill_rating && (!limite || h.fetched_at < limite))
+      .filter(h => h.skill_rating && (!limite || h.fetched_at < limite) && !inFuoriStagione(h.fetched_at))
       .map(h => ({ valore: h.skill_rating, nome: null, istante: h.fetched_at, ultima: null,
         quando: new Date(h.fetched_at).toLocaleDateString("it-IT", { day: "2-digit", month: "2-digit" }),
         dettaglio: "" })) },
@@ -1337,6 +1339,11 @@ const DEFINIZIONI_RECORD = [
 
 // I record calcolati su un elenco di partite (in ordine cronologico) e, per lo skill rating,
 // sulle istantanee fino a un certo istante.
+// true se l'istante cade in un periodo fuori stagione (DATA.fuoriStagione, da roles.json).
+function inFuoriStagione(istante){
+  const t = Date.parse(istante);
+  return (DATA.fuoriStagione || []).some(p => t >= Date.parse(p.dal) && (!p.al || t < Date.parse(p.al)));
+}
 function calcolaRecord(partite, limite){
   return DEFINIZIONI_RECORD.map(d => {
     const c = d.candidati(partite, limite).filter(x => x.valore > 0)

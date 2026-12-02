@@ -25,6 +25,7 @@ import json
 import posixpath
 import re
 import sqlite3
+from datetime import timezone
 from pathlib import Path
 
 import ruoli as ruoli_mod
@@ -1038,6 +1039,12 @@ def genera_pagina(club, titoli, corrente_file, db_path, out_path, data=None, car
     # parte nel file, nemmeno tra i dati grezzi, e le righe non valide sono gia' sparite.
     data["roleGroups"] = {k: v for k, v in ruoli.items()
                           if k not in ("exPlayers", "excludedRows", "sentinelRating", "offSeason")}
+    # I periodi fuori stagione, in chiaro: la pagina li usa per il record dello skill rating,
+    # che e' un numero di EA e non si puo' togliere partita per partita (02/12/2026).
+    data["fuoriStagione"] = [
+        {"dal": dal.astimezone(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
+         "al": al.astimezone(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ") if al else None}
+        for dal, al in (ruoli.get("offSeason") or [])]
     data["serateAperte"] = serate_da_confermare(data["matches"])
     data["serate"] = elenco_serate(data["matches"])
     data["titolo"] = club.get("titolo") or ""

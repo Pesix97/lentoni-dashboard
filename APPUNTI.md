@@ -785,9 +785,9 @@ stagione te lo ridico». In roles.json, `fuori_stagione`, c'è il periodo aperto
 dice che la stagione è ripartita, si scrive `al` con l'ora della prima partita che conta.**
 Vedi README, «Partite fuori stagione».
 
-Lo skill rating non si corregge: è un numero di EA e non sappiamo ricalcolarlo. Il 02/12 è
-stato detto a Peppe, con la domanda se escludere almeno dal record «Skill rating più alto»
-le letture fatte fuori stagione.
+Lo skill rating non si corregge: è un numero di EA e non sappiamo ricalcolarlo. Il 02/12
+Peppe ha chiesto di escludere dal record «Skill rating più alto» le letture fatte fuori
+stagione: fatto lo stesso giorno. Il grafico resta quello di EA.
 
 ## Verifiche ancora aperte
 
