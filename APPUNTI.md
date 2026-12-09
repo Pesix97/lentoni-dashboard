@@ -2029,8 +2029,8 @@ il ciclo programmato aveva fatto 130 giri a vuoto dal 07/12. Il tasto non è mai
 | ciclo programmato (4 partenze l'ora, 16 giri, 5h20) | tolto: un giro per esecuzione, solo da push o a mano, esecuzioni accodate (`TestWorkflowSoloArrivi`) |
 | `sentinella.yml`, `allarme.py` | tolti (spenti dal 02/12) |
 | il tasto | resta come riserva, si preme solo se il telefono non manda |
-| conferma serate delle 11:00 | resta com'è, per decisione di Peppe |
-| task morti sul PC (`lentoni-dashboard-update`, `lentoni-piano-settembre`, `lentoni-controllo-battito`, `lentoni-guardia-partite`) | da cancellare a mano da Peppe nell'app: le cartelle in `C:/Users/gseid/Claude/Scheduled` non dicono se un task è attivo |
+| conferma serate delle 11:00 | resta com'è, per decisione di Peppe. È una routine su claude.ai, non sul PC; attiva, ma dal 04 all'08/12 non risulta nessuna esecuzione (ultime: 03/12, poi 09/12 alle 11:40 UTC), per questo le serate in sospeso erano diventate sette. Causa non trovata: l'elenco delle esecuzioni non mostra le partenze scartate prima di creare la sessione |
+| routine su claude.ai «Lentoni controllo battito» e «Lentoni guardia partite» (spente dal 02/12, leggono campi del battito che non indicano più un guasto) | da cancellare a mano da Peppe: lo strumento delle routine non ha la cancellazione. Le cartelle in `C:/Users/gseid/Claude/Scheduled` sono avanzi: le versioni locali sono state cancellate il 14/10, le routine vivono tutte su claude.ai |
 
 In sospeso: **un avviso dal telefono.** Ora che la fonte è di nuovo automatica, se il
 raccoglitore smette di mandare durante una serata non lo dice nessuno. Detto a Peppe il 09/12:
