@@ -2029,8 +2029,27 @@ il ciclo programmato aveva fatto 130 giri a vuoto dal 07/12. Il tasto non è mai
 | ciclo programmato (4 partenze l'ora, 16 giri, 5h20) | tolto: un giro per esecuzione, solo da push o a mano, esecuzioni accodate (`TestWorkflowSoloArrivi`) |
 | `sentinella.yml`, `allarme.py` | tolti (spenti dal 02/12) |
 | il tasto | resta come riserva, si preme solo se il telefono non manda |
-| conferma serate delle 11:00 | resta com'è, per decisione di Peppe. È una routine su claude.ai, non sul PC; attiva, ma dal 04 all'08/12 non risulta nessuna esecuzione (ultime: 03/12, poi 09/12 alle 11:40 UTC), per questo le serate in sospeso erano diventate sette. Causa non trovata: l'elenco delle esecuzioni non mostra le partenze scartate prima di creare la sessione |
+| conferma serate delle 11:00 | rifatta in cloud lo stesso giorno, vedi sotto |
 | routine su claude.ai «Lentoni controllo battito» e «Lentoni guardia partite» (spente dal 02/12, leggono campi del battito che non indicano più un guasto) | da cancellare a mano da Peppe: lo strumento delle routine non ha la cancellazione. Le cartelle in `C:/Users/gseid/Claude/Scheduled` sono avanzi: le versioni locali sono state cancellate il 14/10, le routine vivono tutte su claude.ai |
+
+**La conferma serate era legata al PC, e lo si era detto sbagliato due volte.** La routine
+«Lentoni conferma serata» aveva come dispositivo il PC di Peppe e lavorava nella cartella
+`C:\dev` (`bound_device` e `folders` nella sua configurazione): partiva solo a PC acceso. Le
+date lo confermano: nessuna esecuzione il 20–23/11, il 28–29/11 e il 04–08/12, e il 09/12
+è partita alle 11:40 UTC invece delle 10:00, all'accensione. Per questo le serate in sospeso
+erano diventate sette.
+
+Peppe vuole confermare dal telefono, a PC spento. Il 09/12 è nata «Lentoni conferma serata
+(cloud)» (`trig_011JrBRafkU8UxCQLEGv2JfT`): clona il repository, gira `serata.py --tutte`,
+presenta le serate e aspetta la risposta di Peppe nella sessione, che si apre anche dall'app
+Claude sul telefono. Alla conferma committa **solo `roles.json`** e lo spinge direttamente su
+`main` (il proxy git del cloud non limita i rami; nessun file credenziali): il push di
+`roles.json` fa partire il workflow, che rigenera la pagina. Niente `index.html` né
+`lentoni.db` dal cloud, così non si scontra con i giri del telefono. La vecchia routine è
+spenta, da cancellare a mano. Orario: `0 10 * * *` in UTC, cioè le 11:00 d'inverno e le
+12:00 con l'ora legale. Provata a vuoto il 09/12 («Nessuna serata da confermare», 92
+confermate): **il push su `main` dal cloud non è ancora stato visto funzionare**, lo si vedrà
+alla prima serata vera.
 
 In sospeso: **un avviso dal telefono.** Ora che la fonte è di nuovo automatica, se il
 raccoglitore smette di mandare durante una serata non lo dice nessuno. Detto a Peppe il 09/12:
