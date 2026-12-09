@@ -2595,7 +2595,7 @@
   "fuori_stagione": [
     {
       "dal": "2026-12-01T22:20:00Z",
-      "al": "2026-12-03T00:00:00Z" ,
+      "al": "2026-12-03T00:00:00Z",
       "motivo": "finiti i playoff il 01/12 (ultima di playoff alle 23:14 ora italiana), detto da Peppe il 02/12"
     }
   ],
@@ -2958,6 +2958,34 @@
     {
       "serata": "2026-12-01T21:53Z",
       "partite": 2
+    },
+    {
+      "serata": "2026-12-03T23:13Z",
+      "partite": 5
+    },
+    {
+      "serata": "2026-12-04T22:20Z",
+      "partite": 6
+    },
+    {
+      "serata": "2026-12-05T16:36Z",
+      "partite": 8
+    },
+    {
+      "serata": "2026-12-06T16:52Z",
+      "partite": 5
+    },
+    {
+      "serata": "2026-12-06T22:22Z",
+      "partite": 4
+    },
+    {
+      "serata": "2026-12-07T22:06Z",
+      "partite": 9
+    },
+    {
+      "serata": "2026-12-08T17:00Z",
+      "partite": 8
     }
   ],
   "_serate_chiuse": [
