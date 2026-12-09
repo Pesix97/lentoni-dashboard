@@ -2048,8 +2048,13 @@ Claude sul telefono. Alla conferma committa **solo `roles.json`** e lo spinge di
 `lentoni.db` dal cloud, così non si scontra con i giri del telefono. La vecchia routine è
 spenta, da cancellare a mano. Orario: `0 10 * * *` in UTC, cioè le 11:00 d'inverno e le
 12:00 con l'ora legale. Provata a vuoto il 09/12 («Nessuna serata da confermare», 92
-confermate): **il push su `main` dal cloud non è ancora stato visto funzionare**, lo si vedrà
-alla prima serata vera. La notifica sul telefono invece è provata (09/12, routine di prova «Lentoni
+confermate): il push su `main` dal cloud è provato. La prima prova ha preso un 403 («Claude doesn't have
+GitHub access to Pesix97/lentoni-dashboard»): il repository è pubblico, quindi il clone
+funzionava senza permessi, ma per scrivere serve l'app GitHub di Claude, che non era
+installata. Peppe l'ha installata solo su `lentoni-dashboard`, non su tutti i repository,
+per tenere confinato un eventuale errore. Alla seconda prova (commit `705abd1`, riga vuota
+finta in `roles.json`, e `2f89622` che la annulla) entrambi i push sono passati, e ognuno ha
+fatto partire «Aggiorna dashboard Lentoni», chiuso con successo. La notifica sul telefono invece è provata (09/12, routine di prova «Lentoni
 prova notifica»): alla terza prova, dopo che Peppe ha sistemato le impostazioni di notifica, è
 arrivata e ha risposto «Ok» dall'app nove secondi dopo l'invio.
 
