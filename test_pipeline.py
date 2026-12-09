@@ -2135,103 +2135,6 @@ class TestBattito(unittest.TestCase):
         self.assertLessEqual(len(s["avvii"]), battito.AVVII)
         self.assertLess(len(json.dumps(s)), 40_000)
 
-    def test_un_ciclo_piu_lungo_dell_intervallo_fra_i_cron_non_puo_cancellarsi(self):
-        """Il guasto del 27-28/08/2026, in una riga.
-
-        Quella mattina il ciclo e' passato a 5h20 e i cron da uno a due l'ora, ma
-        `cancel-in-progress` e' rimasto attivo: ogni esecuzione programmata veniva uccisa
-        dalla successiva entro trenta minuti, spesso mentre era ancora in coda. Sedici ore
-        senza un giro, con la lista delle Actions piena di esecuzioni cancellate.
-
-        La regola e' aritmetica, non un'opinione: se il ciclo dura piu' dell'intervallo fra
-        due partenze, cancellare significa non finire mai. Il test la ricalcola dai numeri
-        veri del workflow, cosi' resta valido se domani i giri o i cron cambiano ancora.
-        """
-        import re
-        testo = Path(".github/workflows/aggiorna-dashboard.yml").read_text(encoding="utf-8")
-
-        minuti_cron = sorted(int(m) for m in re.findall(r"cron: '(\d+) \* \* \* \*'", testo))
-        self.assertTrue(minuti_cron, "nessun cron orario trovato: il test va aggiornato")
-        # Il piu' piccolo intervallo fra due partenze consecutive, girando l'ora.
-        partenze = minuti_cron + [minuti_cron[0] + 60]
-        intervallo = min(b - a for a, b in zip(partenze, partenze[1:]))
-
-        giri = int(re.search(r"then GIRI=(\d+)", testo).group(1))
-        pausa = int(re.search(r"sleep (\d+)", testo).group(1)) // 60
-        durata = (giri - 1) * pausa
-
-        if durata <= intervallo:
-            return  # cancellare sarebbe innocuo: il ciclo finisce prima della successiva
-
-        riga = re.search(r"cancel-in-progress: (.+)", testo).group(1).strip()
-        self.assertNotEqual(
-            riga, "true",
-            f"il ciclo dura {durata} minuti ma le partenze distano {intervallo}: con "
-            "cancel-in-progress attivo ogni esecuzione programmata viene uccisa dalla "
-            "successiva e non finisce mai (guasto del 27-28/08/2026)")
-        self.assertIn("schedule", riga,
-                      "cancel-in-progress deve escludere esplicitamente le esecuzioni "
-                      f"programmate: {riga}")
-
-    def test_le_verifiche_da_push_si_cancellano_ancora(self):
-        # L'altra meta' della regola: le verifiche durano un minuto e contano solo le
-        # ultime. Accodarle allungherebbe la fila senza dare niente in cambio.
-        import re
-        testo = Path(".github/workflows/aggiorna-dashboard.yml").read_text(encoding="utf-8")
-        riga = re.search(r"cancel-in-progress: (.+)", testo).group(1).strip()
-        self.assertRegex(riga, r"!=\s*'schedule'|'schedule'\s*&&\s*false|event_name\s*!=",
-                         f"le verifiche da push devono restare cancellabili: {riga}")
-
-    def test_il_ciclo_copre_l_intervallo_fra_due_partenze(self):
-        # Se il ciclo finisse molto prima della partenza successiva resterebbe una finestra
-        # scoperta ad ogni ora, che e' il problema opposto e altrettanto reale.
-        import re
-        testo = Path(".github/workflows/aggiorna-dashboard.yml").read_text(encoding="utf-8")
-        minuti_cron = sorted(int(m) for m in re.findall(r"cron: '(\d+) \* \* \* \*'", testo))
-        partenze = minuti_cron + [minuti_cron[0] + 60]
-        intervallo = min(b - a for a, b in zip(partenze, partenze[1:]))
-        giri = int(re.search(r"then GIRI=(\d+)", testo).group(1))
-        pausa = int(re.search(r"sleep (\d+)", testo).group(1)) // 60
-        self.assertGreaterEqual((giri - 1) * pausa, intervallo,
-                                "fra la fine di un ciclo e la partenza successiva resta "
-                                "una finestra scoperta")
-
-    # Il caso peggiore del ciclo deve stare dentro il limite di GitHub. Non e' un dettaglio
-    # di prestazioni: se il lavoro viene ucciso a meta', la copertura si accorcia proprio
-    # nelle ore in cui si gioca, e nessuno se ne accorge perche' i giri gia' fatti sono
-    # andati a buon fine.
-    LAVORO_LOCALE = 30  # secondi concessi a ingest, generazione, git e battito
-
-    def _numeri_del_ciclo(self):
-        import re
-        w = Path(".github/workflows/aggiorna-dashboard.yml").read_text(encoding="utf-8")
-        g = Path("giro.sh").read_text(encoding="utf-8")
-        return {
-            "giri": int(re.search(r"then GIRI=(\d+)", w).group(1)),
-            "pausa": int(re.search(r"sleep (\d+)", w).group(1)),
-            "timeout": int(re.search(r"timeout-minutes: (\d+)", w).group(1)) * 60,
-            # Dal 02/12/2026 il ciclo non scarica piu' niente dalla rete: attesa zero.
-            "fonte": int((re.search(r"ATTESA_FONTE=(\d+)", g) or [0, 0])[1]),
-            "avversari": int(re.search(r"ATTESA_AVVERSARI=(\d+)", g).group(1)),
-            "allarme": int(re.search(r"ATTESA_ALLARME=(\d+)", g).group(1)),
-        }
-
-    def _gruppi(self):
-        """Come GitHub valuta `A && x || B && y || z` per ogni tipo di evento."""
-        import re
-        w = Path(".github/workflows/aggiorna-dashboard.yml").read_text(encoding="utf-8")
-        espr = re.search(r"group: aggiorna-dashboard-\$\{\{(.+?)\}\}", w)
-        self.assertIsNotNone(espr, "il gruppo di concorrenza non dipende piu' dall'evento")
-        espr = espr.group(1)
-        canc = re.search(r"cancel-in-progress: (?:\$\{\{)?(.+?)(?:\}\})?$", w, re.M).group(1)
-        rami = re.findall(r"github\.event_name == '(\w+)' && '(\w+)'", espr)
-        finale = re.search(r"\|\|\s*'(\w+)'\s*$", espr.strip())
-        fuori = {}
-        for evento in ("push", "schedule", "workflow_dispatch"):
-            nome = next((g for e, g in rami if e == evento), None)
-            fuori[evento] = nome or (finale.group(1) if finale else None)
-        return fuori, canc
-
     def test_uno_scatto_arretrato_non_entra_in_archivio(self):
         """Il contatore di carriera di EA puo' solo salire.
 
@@ -2298,112 +2201,6 @@ class TestBattito(unittest.TestCase):
     # roba per chi gestisce il progetto e non per chi guarda la pagina (vedi APPUNTI.md). Il
     # calcolo dei numeri resta coperto dagli altri test di questa classe.
 
-    def test_un_push_non_puo_uccidere_un_lancio_a_mano(self):
-        """Il difetto del 28/08/2026, trovato a ciclo gia' in corso.
-
-        Da quando "Run workflow" fa il ciclo completo, un lancio a mano dura cinque ore. Ma
-        restava nel gruppo delle verifiche brevi, dove si cancellano a vicenda: bastava un
-        push qualsiasi — anche solo di documentazione — per uccidere il ciclo appena lanciato
-        per coprire una serata. Quella sera non si e' potuto pubblicare niente per non
-        rompere la copertura in corso.
-        """
-        gruppi, _ = self._gruppi()
-        self.assertNotEqual(
-            gruppi["push"], gruppi["workflow_dispatch"],
-            "lancio a mano e verifiche da push nello stesso gruppo: un push qualsiasi "
-            "ucciderebbe il ciclo d'emergenza")
-
-    def test_nessun_evento_puo_uccidere_il_ciclo_programmato(self):
-        gruppi, _ = self._gruppi()
-        self.assertNotEqual(gruppi["push"], gruppi["schedule"])
-        self.assertNotEqual(gruppi["workflow_dispatch"], gruppi["schedule"])
-
-    def test_il_lancio_a_mano_parte_subito_invece_di_accodarsi(self):
-        """Lo si preme quando serve copertura ADESSO.
-
-        Se stesse nel gruppo del ciclo, che non cancella, premere il pulsante durante un
-        ciclo in corso lo metterebbe in fila per ore — cioe' esattamente il contrario del
-        motivo per cui esiste. Deve stare da solo e poter sostituire un altro lancio a mano.
-        """
-        gruppi, canc = self._gruppi()
-        self.assertEqual(len(set(gruppi.values())), 3,
-                         f"servono tre gruppi distinti, trovati: {gruppi}")
-        # cancel-in-progress vale per tutto cio' che non e' 'schedule', quindi anche per il
-        # lancio a mano: da solo nel suo gruppo, cancella solo un altro lancio a mano.
-        self.assertIn("!=", canc)
-        self.assertIn("schedule", canc)
-
-    def test_il_pulsante_run_workflow_fa_il_ciclo_completo(self):
-        """Il rimedio d'emergenza deve fare quello che la documentazione promette.
-
-        Fino al 28/08/2026 la condizione era «se e' schedule allora 16 giri, altrimenti 1»,
-        e `workflow_dispatch` — cioe' il pulsante "Run workflow" — cadeva nell'altrimenti.
-        Il rimedio descritto in README, negli APPUNTI e in due attivita' programmate come
-        «un tap e la serata e' coperta» dava in realta' UN GIRO SOLO.
-
-        Un giro chiude un buco gia' aperto, prendendo le dieci partite che EA espone in
-        quel momento. Non copre una serata. Sono due cose diverse, e la differenza si paga
-        in partite perse.
-        """
-        import re
-        w = Path(".github/workflows/aggiorna-dashboard.yml").read_text(encoding="utf-8")
-        riga = re.search(r"if \[ \"\$\{\{ github\.event_name \}\}\".*GIRI=.*fi", w)
-        self.assertIsNotNone(riga, "non trovo la riga che decide quanti giri fare")
-        riga = riga.group(0)
-        # Il giro singolo deve essere riservato a 'push' e a nient'altro: qualsiasi altra
-        # forma della condizione lascerebbe fuori workflow_dispatch un'altra volta.
-        self.assertRegex(
-            riga, r'!=\s*"push"',
-            "il giro singolo deve valere SOLO per le verifiche da push: con la condizione "
-            "scritta al positivo, 'Run workflow' torna a fare un giro solo")
-
-    def test_nessun_cron_ai_minuti_affollati(self):
-        """I minuti tondi sono i piu' probabili da farsi scartare.
-
-        Non e' un'opinione: la documentazione di GitHub dice che i lavori programmati
-        vengono ritardati sotto carico, che l'inizio di ogni ora e' uno di quei momenti, e
-        che se il carico e' alto abbastanza alcuni lavori in coda vengono *scartati*.
-
-        Misurato il 28/08/2026 con i cron a :00 e :30 — sulla lista delle Actions, 7
-        partenze programmate il 26 agosto, zero il 27, una il 28, su 48 previste al giorno.
-        Nessuna cancellata: mai create.
-        """
-        import re
-        w = Path(".github/workflows/aggiorna-dashboard.yml").read_text(encoding="utf-8")
-        minuti = [int(m) for m in re.findall(r"cron: '(\d+) \* \* \* \*'", w)]
-        self.assertTrue(minuti, "nessun cron orario trovato")
-        affollati = [m for m in minuti if m % 15 == 0]
-        self.assertEqual(affollati, [],
-                         f"cron ai minuti affollati {affollati}: GitHub scarta i lavori "
-                         "programmati nei momenti di carico, e i minuti tondi sono quelli")
-
-    def test_abbastanza_occasioni_di_partenza_per_coprire_una_serata(self):
-        # La fascia di gioco e' 22:00-03:00, cinque ore. Con la coda al posto della
-        # cancellazione una sola partenza riuscita copre tutta la serata, ma le partenze
-        # vanno comunque offerte spesso: e' l'unica difesa contro uno scarto.
-        import re
-        w = Path(".github/workflows/aggiorna-dashboard.yml").read_text(encoding="utf-8")
-        minuti = re.findall(r"cron: '(\d+) \* \* \* \*'", w)
-        self.assertGreaterEqual(len(minuti), 3,
-                                "meno di tre occasioni per ora: se GitHub ne scarta due "
-                                "consecutive resta scoperta una fascia intera")
-
-    def test_il_caso_peggiore_del_ciclo_sta_dentro_il_timeout(self):
-        n = self._numeri_del_ciclo()
-        peggiore = n["giri"] * (n["fonte"] + n["avversari"] + n["allarme"] + self.LAVORO_LOCALE) \
-            + (n["giri"] - 1) * n["pausa"]
-        self.assertLessEqual(
-            peggiore, n["timeout"],
-            f"nel caso peggiore il ciclo dura {peggiore // 60} minuti ma il timeout e' "
-            f"{n['timeout'] // 60}: verrebbe ucciso prima dell'ultimo giro")
-
-    def test_il_timeout_dichiarato_sta_sotto_il_limite_di_github(self):
-        # GitHub uccide qualsiasi lavoro a 360 minuti, e lo fa senza preavviso: il nostro
-        # timeout deve scattare prima, cosi' la fine e' ordinata e prevedibile.
-        n = self._numeri_del_ciclo()
-        self.assertLessEqual(n["timeout"] // 60, 355,
-                             "il timeout deve lasciare margine sotto i 360 minuti di GitHub")
-
     def test_ogni_attesa_di_rete_ha_un_tetto(self):
         """Senza tetto, un passo che non risponde blocca il giro a tempo indefinito.
 
@@ -2419,8 +2216,8 @@ class TestBattito(unittest.TestCase):
         """Il segno deve stare PRIMA, altrimenti non copre il caso per cui esiste."""
         testo = Path(".github/workflows/aggiorna-dashboard.yml").read_text(encoding="utf-8")
         self.assertIn("--solo-avvio", testo, "il workflow non segna l'avvio")
-        self.assertLess(testo.index("--solo-avvio"), testo.index("for i in $(seq"),
-                        "il segno di avvio viene dopo il ciclo: cosi' non serve a niente")
+        self.assertLess(testo.index("--solo-avvio"), testo.index("./giro.sh\n"),
+                        "il segno di avvio viene dopo il giro: cosi' non serve a niente")
         # E non deve poter bloccare l'aggiornamento: e' diagnostica, non produzione.
         avvio = testo[testo.index("- name: Segna l'avvio"):testo.index("--solo-avvio")]
         self.assertIn("continue-on-error: true", avvio)
@@ -2909,8 +2706,7 @@ class TestNienteRichiesteAutomatiche(unittest.TestCase):
         return "\n".join(r for r in righe if not r.lstrip().startswith("#"))
 
     def test_il_ciclo_non_interroga_la_fonte(self):
-        for nome in ("giro.sh", "avversari.py", ".github/workflows/aggiorna-dashboard.yml",
-                     ".github/workflows/sentinella.yml"):
+        for nome in ("giro.sh", "avversari.py", ".github/workflows/aggiorna-dashboard.yml"):
             codice = self._codice(nome)
             self.assertNotIn("proclubstracker.com", codice, nome)
             self.assertNotIn("Chrome/", codice, nome)
@@ -2967,115 +2763,60 @@ class TestAvversariDalFile(unittest.TestCase):
             self.assertIn("0 nel file", out.getvalue())
 
 
-class TestAllarme(unittest.TestCase):
-    """L'avviso sul telefono (allarme.py, 27/11/2026): una segnalazione GitHub per guasto.
+class TestWorkflowSoloArrivi(unittest.TestCase):
+    """Dal 09/12/2026 il workflow fa un giro per esecuzione e parte solo con un push o a mano.
 
-    Nato perche' il 26-27/11/2026 un guasto della fonte di 36 ore non ha avvisato nessuno:
-    i controlli su claude.ai l'hanno visto ma non avevano come notificarlo."""
+    Due parametri che interagiscono, scritti come test prima di pubblicare (CLAUDE.md): il
+    gruppo di concorrenza ACCODA, e funziona solo finche' un'esecuzione e' breve. Se un giorno
+    tornasse un ciclo lungo dentro lo stesso gruppo, ogni file arrivato aspetterebbe ore in
+    fila; se tornasse la cancellazione, un giro con il file gia' in mano verrebbe ucciso."""
 
-    ADESSO = "2026-11-27T22:00:00Z"
+    LAVORO_LOCALE = 240  # secondi: misurati al massimo 142 fra arrivo e commit (03-08/12/2026)
 
-    def _stato(self, **k):
-        base = {"ultimo_giro": "2026-11-27T21:56:26Z", "fonte": "ok", "partite": 550,
-                "ultimo_successo_fonte": "2026-11-27T21:56:26Z", "fallimenti_di_fila": 0,
-                "problema": None, "guasto_in_corso": False, "ultimo_guasto": None}
-        base.update(k)
-        return base
+    def setUp(self):
+        self.w = Path(".github/workflows/aggiorna-dashboard.yml").read_text(encoding="utf-8")
+        self.g = Path("giro.sh").read_text(encoding="utf-8")
+        # Senza commenti: i commenti raccontano il ciclo di prima e citano cron e sleep.
+        self.codice = "\n".join(r for r in self.w.splitlines() if not r.lstrip().startswith("#"))
 
-    def _decidi(self, stato, aperta=False):
-        import allarme
-        return allarme.decidi(stato, allarme._ora(self.ADESSO), aperta)
+    def test_nessuna_partenza_programmata(self):
+        self.assertNotIn("schedule:", self.codice,
+                         "e' tornata una partenza programmata: il ciclo gira a vuoto, i dati "
+                         "arrivano solo col push del telefono o del tasto")
+        self.assertIn("arrivi/club.json", self.codice,
+                      "il file arrivato non fa piu' partire il giro")
+        self.assertIn("workflow_dispatch:", self.codice)
 
-    def test_il_guasto_del_26_novembre_avrebbe_avvisato(self):
-        # Lo stato vero letto la sera del 27/11/2026, con il ciclo vivo e la fonte giu'.
-        d = self._decidi(self._stato(fonte="irraggiungibile", fallimenti_di_fila=113,
-                                     ultimo_successo_fonte="2026-11-26T10:31:48Z"))
-        self.assertEqual(d[0], "apri")
-        self.assertIn("fonte", d[1])
-        self.assertIn("@Pesix97", d[2])
+    def test_un_giro_solo_per_esecuzione(self):
+        giri = [r for r in self.codice.splitlines() if r.strip() == "./giro.sh"]
+        self.assertEqual(len(giri), 1, "il workflow non esegue esattamente un giro")
+        self.assertNotIn("sleep", self.codice, "e' tornato un ciclo con le pause")
+        self.assertNotIn("seq ", self.codice, "e' tornato un ciclo di giri")
 
-    def test_un_giro_fallito_da_solo_non_suona(self):
-        self.assertIsNone(self._decidi(self._stato(
-            fonte="irraggiungibile", fallimenti_di_fila=2,
-            ultimo_successo_fonte="2026-11-27T21:20:00Z")))
-
-    def test_il_ciclo_fermo_suona(self):
-        d = self._decidi(self._stato(ultimo_giro="2026-11-27T20:20:00Z",
-                                     ultimo_successo_fonte="2026-11-27T20:20:00Z"))
-        self.assertEqual(d[0], "apri")
-        self.assertIn("ciclo", d[1])
-
-    def test_la_pipeline_rotta_suona(self):
-        d = self._decidi(self._stato(problema="ingest fallito", guasto_in_corso=True,
-                                     ultimo_guasto={"da": "2026-11-27T20:40:00Z"}))
-        self.assertEqual(d[0], "apri")
-        self.assertIn("ingest fallito", d[2])
-
-    def test_una_sola_segnalazione_e_si_chiude_quando_rientra(self):
-        giu = self._stato(fonte="irraggiungibile", fallimenti_di_fila=113,
-                          ultimo_successo_fonte="2026-11-26T10:31:48Z")
-        self.assertIsNone(self._decidi(giu, aperta=True), "aprirebbe un doppione")
-        self.assertEqual(self._decidi(self._stato(), aperta=True)[0], "chiudi")
-        self.assertIsNone(self._decidi(self._stato(), aperta=False))
-
-    def test_le_soglie_reggono_rispetto_al_ciclo_e_alla_sentinella(self):
-        import re, allarme, battito
-        wa = Path(".github/workflows/aggiorna-dashboard.yml").read_text(encoding="utf-8")
-        pausa = int(re.search(r"sleep (\d+)", wa).group(1)) // 60
-        # Un solo giro fallito non deve bastare: almeno due pause intere.
-        self.assertGreaterEqual(allarme.GUASTO_MINUTI, 2 * pausa)
-        # La stessa idea di "fermo" del battito.
-        self.assertEqual(allarme.FERMO_MINUTI, battito.BUCO_MINUTI)
-        # Dal guasto all'avviso, nel caso peggiore, deve restare tempo prima di perdere
-        # partite: per la fonte si guarda ad ogni giro, per il ciclo fermo ogni ora.
-        w = Path(".github/workflows/sentinella.yml").read_text(encoding="utf-8")
-        cron = re.findall(r"cron: '(\d+) (\S+) \* \* \*'", w)
-        self.assertEqual(len(cron), 1, "la sentinella deve avere un cron solo, orario")
-        minuto, ora = cron[0]
-        self.assertEqual(ora, "*", "la sentinella deve girare ogni ora")
-        self.assertNotIn(int(minuto), (0, 30), "minuto affollato: GitHub scarta le partenze")
-        self.assertLess(allarme.FERMO_MINUTI + 60, allarme.PARTITE_PERSE_DOPO_MINUTI)
-        self.assertLess(allarme.GUASTO_MINUTI + pausa, allarme.PARTITE_PERSE_DOPO_MINUTI)
-
-    def test_il_workflow_da_al_ciclo_il_permesso_e_il_token(self):
+    def test_le_esecuzioni_si_accodano_e_restano_brevi(self):
         import re
-        w = Path(".github/workflows/aggiorna-dashboard.yml").read_text(encoding="utf-8")
-        self.assertRegex(w, r"permissions:\n\s+contents: write\n(?:\s+#.*\n)*\s+issues: write")
-        passo = w.split("- name: Ciclo di aggiornamento", 1)[1].split("run: |", 1)[0]
-        self.assertIn("GITHUB_TOKEN: ${{ github.token }}", passo)
-        g = Path("giro.sh").read_text(encoding="utf-8")
-        self.assertIn('timeout "$ATTESA_ALLARME" python3 allarme.py /tmp/stato.json || true', g)
+        canc = re.search(r"cancel-in-progress: (.+)", self.codice).group(1).strip()
+        self.assertEqual(canc, "false",
+                         "un giro con il file arrivato in mano non va ucciso dal successivo")
+        timeout = int(re.search(r"timeout-minutes: (\d+)", self.codice).group(1)) * 60
+        avversari = int(re.search(r"ATTESA_AVVERSARI=(\d+)", self.g).group(1))
+        peggiore = avversari + self.LAVORO_LOCALE
+        self.assertLessEqual(peggiore, timeout,
+                             f"un giro puo' durare {peggiore}s ma il timeout e' {timeout}s")
+        # Accodare ha senso solo se la fila scorre: GitHub tiene una sola esecuzione in
+        # attesa, quindi un file arrivato aspetta al massimo un'esecuzione intera.
+        self.assertLessEqual(timeout, 30 * 60,
+                             "con l'accodamento, un'esecuzione lunga fa aspettare ogni file "
+                             "arrivato per tutta la sua durata")
 
-    def test_senza_token_non_blocca(self):
-        import allarme, tempfile, os
-        with tempfile.NamedTemporaryFile("w", suffix=".json", delete=False, encoding="utf-8") as f:
-            json.dump(self._stato(ultimo_giro="2026-01-01T00:00:00Z"), f)
-        vecchio = {k: os.environ.pop(k, None) for k in ("GITHUB_TOKEN", "GITHUB_REPOSITORY")}
-        try:
-            # Il percorso acceso, anche mentre l'avviso e' spento: deve restare pronto.
-            with mock.patch.object(allarme, "SPENTO", False),                     contextlib.redirect_stdout(io.StringIO()) as out:
-                self.assertEqual(allarme.main(["allarme.py", f.name]), 0)
-            self.assertIn("non bloccante", out.getvalue())
-        finally:
-            os.unlink(f.name)
-            for k, v in vecchio.items():
-                if v is not None:
-                    os.environ[k] = v
+    def test_nessun_avviso_rimasto_appeso(self):
+        # Tolti il 09/12/2026 allarme.py e sentinella.yml, spenti dal 02/12: un richiamo
+        # rimasto in giro.sh fallirebbe in silenzio ad ogni giro.
+        self.assertNotIn("allarme.py", self.g)
+        self.assertFalse(Path(".github/workflows/sentinella.yml").exists())
+        self.assertNotIn("issues: write", self.codice,
+                         "il workflow chiede ancora il permesso sulle segnalazioni")
 
-    def test_spento_non_chiama_github(self):
-        """Dal 02/12/2026 l'avviso e' spento (SPENTO in allarme.py): con un guasto vero nel
-        battito non deve partire nessuna chiamata, ne' da giro.sh ne' dalla sentinella."""
-        import allarme, tempfile, os
-        self.assertTrue(allarme.SPENTO, "l'avviso e' stato riacceso: se e' voluto, togli questo test")
-        with tempfile.NamedTemporaryFile("w", suffix=".json", delete=False, encoding="utf-8") as f:
-            json.dump(self._stato(ultimo_giro="2026-01-01T00:00:00Z"), f)
-        chiamate = []
-        try:
-            with mock.patch.object(allarme, "_api", lambda *a, **k: chiamate.append(a) or []),                     contextlib.redirect_stdout(io.StringIO()):
-                self.assertEqual(allarme.main(["allarme.py", f.name]), 0)
-        finally:
-            os.unlink(f.name)
-        self.assertEqual(chiamate, [])
 
 class TestTasto(unittest.TestCase):
     """Le partite mandate dal tasto (tasto.py, 30/11/2026): la riserva quando la fonte
@@ -3156,7 +2897,7 @@ class TestTasto(unittest.TestCase):
         for nome in ("giro.sh", "tasto.py", "club.json"):
             shutil.copy(QUI / nome, lavoro / nome)
         stub = {"ingest.py": self.STUB_INGEST, "battito.py": self.STUB_BATTITO,
-                "generate_dashboard.py": self.STUB_PAGINA, "allarme.py": "", "ruoli.py": "",
+                "generate_dashboard.py": self.STUB_PAGINA, "ruoli.py": "",
                 "avversari.py": "", "controllo_dati.py": ""}
         for nome, testo in stub.items():
             (lavoro / nome).write_text(testo, encoding="utf-8")

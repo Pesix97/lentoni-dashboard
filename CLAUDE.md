@@ -210,11 +210,17 @@ La lezione non è «guarda le Actions» né «guarda l'ultima modifica», ma:
 > sai di che tipo sono e come sono finiti. E un'assenza è un dato, non un vuoto da riempire
 > con l'ipotesi più comoda.
 
-Il filtro giusto, da usare sempre prima di concludere qualcosa sull'automazione:
+Il filtro giusto, da usare sempre prima di concludere qualcosa sull'automazione, è quello per
+**tipo di evento**. Dal 09/12/2026 non ci sono più partenze programmate: il workflow parte
+solo con un push (file dal telefono o dal tasto, o codice) o a mano, quindi si filtra per
+`event:push`:
 
 ```
-.../actions/workflows/aggiorna-dashboard.yml?query=event%3Aschedule
+.../actions/workflows/aggiorna-dashboard.yml?query=event%3Apush
 ```
+
+E se mancano partite, il primo posto da guardare è il telefono, non GitHub: un giro parte
+solo se il raccoglitore ha mandato un file.
 
 ## Pubblicazione
 

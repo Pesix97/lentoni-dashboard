@@ -6,34 +6,15 @@
 # gestore di proclubstracker non ammette richieste automatiche alla sua API. README,
 # «Il raccoglitore».
 #
-# Perche' un ciclo invece di un solo controllo: la pianificazione di GitHub non e'
-# affidabile. Misurato il 21/08/2026, con cadenza oraria impostata, in tre ore e mezza e'
-# partita una sola esecuzione, e con venti minuti di ritardo. Invece di sperare in trigger
-# puntuali, ogni esecuzione resta viva ~2 ore e controlla ogni 20 minuti: basta un trigger
-# riuscito per coprire una finestra ampia. Sui repository pubblici i minuti sono gratuiti.
+# Dal 09/12/2026 il workflow non ha piu' partenze programmate: parte solo quando arriva un
+# file (il push del telefono o del tasto) o cambia il codice, e fa UN giro. Misurato prima di
+# toglierle: dal 03/12 i 55 file arrivati dal telefono li aveva elaborati tutti il giro del
+# push, entro 142 secondi; il ciclo programmato (16 giri da 20 minuti, quattro partenze
+# l'ora) aveva fatto 130 giri a vuoto in due giorni. Il ciclo esisteva per interrogare la
+# fonte, cosa che dal 02/12 non si fa piu'. README, «Il raccoglitore».
 name: Aggiorna dashboard Lentoni
 
 on:
-  schedule:
-    # MINUTI DISPARI, DI PROPOSITO. Non e' un dettaglio estetico: la documentazione di
-    # GitHub dice che i lavori programmati vengono ritardati quando la piattaforma e'
-    # sotto carico, che "l'inizio di ogni ora" e' proprio uno di quei momenti, e che se il
-    # carico e' abbastanza alto "alcuni lavori in coda possono essere SCARTATI". Il
-    # consiglio esplicito e' di programmare a un minuto diverso dell'ora.
-    #
-    # Fino al 28/08/2026 i due orari erano :00 e :30, cioe' i due minuti piu' affollati
-    # del mondo. Misurato quel giorno sulla lista delle Actions: 7 partenze programmate il
-    # 26 agosto, ZERO il 27, UNA il 28 - su 48 previste al giorno. Nessuna cancellata:
-    # proprio mai create, che e' la firma dello scarto per carico.
-    #
-    # Quattro occasioni invece di due perche' ora non costano niente: le partenze
-    # programmate si accodano (vedi il blocco `concurrency`), quindi quelle in piu' non
-    # uccidono il ciclo in corso, aspettano il loro turno. Ne basta UNA riuscita ogni
-    # cinque ore per non avere buchi.
-    - cron: '7 * * * *'
-    - cron: '22 * * * *'
-    - cron: '37 * * * *'
-    - cron: '52 * * * *'
   workflow_dispatch:
   push:
     paths:
@@ -45,77 +26,30 @@ on:
       - 'avversari.py'
       - 'club.json'
       - 'raw/club_search.json'
-      # Il tasto (30/11/2026): quando Peppe manda le partite dal browser, il giro parte
-      # subito invece di aspettare il prossimo cron. Vedi tasto.py.
+      # Il file del raccoglitore (telefono) o del tasto: e' l'unico evento che porta
+      # partite. Vedi tasto.py.
       - 'arrivi/club.json'
 
-# Due gruppi distinti, ed e' una correzione nata da una misura: dei 28 push fatti il
-# 23/08/2026, dodici sono stati seguiti da oltre venticinque minuti senza un giro
-# automatico. Con un gruppo solo e cancel-in-progress, ogni push che tocca il codice
-# uccideva il ciclo che stava coprendo la notte, e la finestra rimanente andava persa.
-#
-# Ora il ciclo lungo (pianificato) e la verifica breve (dopo un push) vivono in gruppi
-# separati e non si cancellano a vicenda.
-#
-# DENTRO il gruppo del ciclo, invece, cancellare e' esattamente l'errore da non fare, ed e'
-# costato una serata intera. Fra il 27 e il 28/08/2026 l'automazione e' rimasta ferma
-# sedici ore con la lista delle Actions piena di esecuzioni, tutte cancellate.
-#
-# Il meccanismo: la mattina del 27/08 il ciclo e' passato da 2h20 a 5h20 e i cron da uno a
-# due l'ora. Con cancel-in-progress ogni esecuzione programmata veniva quindi uccisa dalla
-# successiva entro trenta minuti - e poiche' la pianificazione di GitHub arriva anche con
-# un'ora di ritardo, la vittima era spesso ancora IN CODA, cioe' moriva senza eseguire un
-# solo passo. Nessun giro, e nemmeno un avvio nel battito: un'esecuzione cancellata prima
-# di partire non arriva mai al checkout. Le due modifiche erano nate per ridurre i buchi e
-# ne hanno prodotto uno da sedici ore.
-#
-# La regola generale: se il ciclo dura piu' dell'intervallo fra due cron, cancellare
-# significa non finire mai. Ora le esecuzioni programmate si ACCODANO. GitHub ne tiene al
-# massimo una in esecuzione e una in attesa, quindi non si accumulano, e quando il ciclo
-# lungo finisce la successiva parte subito: la copertura non ha stacchi.
-#
-# Per le verifiche da push resta invece giusto cancellare: durano un minuto, contano solo
-# le ultime, e accodarle allungherebbe solo la fila. Due esecuzioni contemporanee che
-# scrivono sullo stesso database non sono un problema: giro.sh gestisce gia' il push
-# respinto rifacendo un rebase.
-# TRE gruppi, non due, e il terzo e' nato da un difetto trovato il 28/08/2026 a ciclo gia'
-# lanciato. Da quando "Run workflow" fa il ciclo completo, un lancio a mano dura cinque ore -
-# ma restava nel gruppo delle verifiche brevi, dove si cancella a vicenda. Bastava un push
-# qualsiasi, anche di una riga di documentazione, per uccidere il ciclo appena lanciato per
-# coprire una serata. Quella sera non si e' potuto pubblicare niente proprio per questo.
-#
-#   push               -> verifica   dura un minuto, contano solo le ultime: si cancellano
-#   schedule           -> ciclo      si accodano, vedi sotto
-#   workflow_dispatch  -> manuale    parte SUBITO, e nessun altro puo' toccarlo
-#
-# Il lancio a mano ha un gruppo tutto suo di proposito. Se stesse in 'ciclo' con
-# l'accodamento, premere il pulsante durante un ciclo in corso lo metterebbe in fila per
-# ore: inutile, visto che lo si preme quando serve copertura ADESSO. Cosi' invece parte
-# subito e gira in parallelo - provato la notte del 28/08, due cicli contemporanei, sedici
-# giri ciascuno, nessun problema: due esecuzioni che scrivono sullo stesso database sono
-# gia' gestite dal rebase in giro.sh.
+# Un gruppo solo, che ACCODA invece di cancellare (09/12/2026). Un giro gia' partito ha in
+# mano il file arrivato e lo toglie nel suo commit: ucciderlo a meta' lascerebbe il lavoro
+# a un giro successivo che magari non parte. GitHub tiene al massimo un'esecuzione in corso
+# e una in attesa (l'ultima arrivata), e un giro dura un paio di minuti: la fila non cresce.
+# Fino all'08/12 c'erano tre gruppi (verifica / ciclo / manuale) per proteggere il ciclo
+# lungo di 5h20 dagli altri eventi; senza ciclo lungo non c'e' piu' niente da proteggere.
+# La relazione fra durata del giro e accodamento e' in TestWorkflowSoloArrivi.
 concurrency:
-  group: aggiorna-dashboard-${{ github.event_name == 'push' && 'verifica' || github.event_name == 'schedule' && 'ciclo' || 'manuale' }}
-  cancel-in-progress: ${{ github.event_name != 'schedule' }}
+  group: aggiorna-dashboard
+  cancel-in-progress: false
 
 jobs:
   aggiorna:
     runs-on: ubuntu-latest
-    # Cinque ore e mezza, sotto il limite di sei di GitHub. Serve a coprire con UN SOLO
-    # trigger riuscito l'intera fascia in cui il club gioca: misurato il 27/08/2026, una
-    # partita ogni 19 minuti e sessioni fra le 22 e le 3. EA espone solo le ultime dieci
-    # partite, quindi un buco di tre ore in quella fascia costa partite per sempre - e non
-    # esiste modo di recuperarle: proclubstracker restituisce le stesse dieci, non un
-    # archivio. L'unica protezione e' non lasciare mai il buco arrivare a tre ore.
-    # Misurato il 27/08/2026: un giro dura 6-12 secondi, gli intervalli fra giri
-    # consecutivi sono 20,1 minuti contro una pausa di 20. Sedici giri costano quindi ~305
-    # minuti; 350 lascia margine per i giri lenti restando sotto il limite di 360 di
-    # GitHub. Se il tempo scadesse comunque, i giri gia' fatti hanno gia' pubblicato.
-    timeout-minutes: 350
+    # Un giro misura un paio di minuti (fra arrivo e commit al massimo 142 secondi, dal
+    # 03 all'08/12/2026); il tetto serve solo a non tenere occupata la fila se qualcosa si
+    # blocca. Il conto del caso peggiore e' in TestWorkflowSoloArrivi.
+    timeout-minutes: 15
     permissions:
       contents: write
-      # Per allarme.py: apre e chiude la segnalazione che avvisa Peppe (27/11/2026).
-      issues: write
     steps:
       # Fissata al commit (v4.4.0), non all'etichetta: vedi test.yml.
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
@@ -146,35 +80,12 @@ jobs:
         # avrebbe installato qualunque cosa fosse uscita quel giorno (27/10/2026).
         run: npm install --no-save --no-fund --no-audit jsdom@30.1.1
 
-      - name: Ciclo di aggiornamento
-        env:
-          GITHUB_TOKEN: ${{ github.token }}
+      - name: Giro di aggiornamento
         run: |
           git config user.name "Lentoni Dashboard Bot"
           git config user.email "peppeblu84@gmail.com"
           chmod +x giro.sh
-          # Il ciclo lungo serve a coprire la notte quando la pianificazione di GitHub
-          # salta dei turni. Dopo un push serve invece solo verificare che la modifica
-          # produca una pagina valida: un giro solo, cosi' l'esecuzione dura un minuto
-          # e non tiene occupato nulla.
-          #
-          # Sedici giri da venti minuti coprono 5h20. Erano sette (2h20) fino al
-          # 27/08/2026: quel giorno sono mancati 27 giri su 78 attesi in ventisei ore, e
-          # con la finestra corta bastava che GitHub saltasse tre trigger di fila per
-          # lasciare scoperta una serata intera. Ora per scoprirne una devono saltarne
-          # sedici consecutivi.
-          # La condizione e' scritta al NEGATIVO di proposito: il ciclo completo e' il
-          # comportamento normale, e il giro singolo l'eccezione riservata alle verifiche
-          # dopo un push. Prima era il contrario - "se e' schedule allora 16, altrimenti
-          # 1" - e ci finiva dentro anche `workflow_dispatch`, cioe' il pulsante "Run
-          # workflow". Il rimedio d'emergenza documentato ovunque ("un tap e la serata e'
-          # coperta") dava quindi UN GIRO SOLO: un minuto, poi finiva. Difetto trovato il
-          # 28/08/2026 verificando un'affermazione che era stata data per ovvia e mai
-          # provata.
-          if [ "${{ github.event_name }}" != "push" ]; then GIRI=16; else GIRI=1; fi
-          echo "evento: ${{ github.event_name }} -> $GIRI giri"
-          for i in $(seq 1 $GIRI); do
-            ./giro.sh
-            if [ "$i" -lt "$GIRI" ]; then sleep 1200; fi
-          done
-          echo "completato: $GIRI giri"
+          # Un giro solo, per qualunque evento: il push di un file arrivato, il push del
+          # codice, il pulsante "Run workflow" (che serve a rigenerare la pagina dopo una
+          # modifica al codice che da sola non fa partire niente).
+          ./giro.sh

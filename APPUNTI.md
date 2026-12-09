@@ -2016,3 +2016,27 @@ serate delle 11:00, che non è un avviso. Detto a Peppe prima di spegnere: da sp
 segnala una pipeline rotta dopo il tasto né il ciclo fermo; dopo una pressione conviene
 guardare che la pagina mostri le partite nuove. Se si torna a una fonte automatica (il
 raccoglitore dal telefono), gli avvisi tornano utili e vanno riaccesi.
+
+## Pulizia dopo il raccoglitore (09/12/2026)
+
+Peppe ha provato il raccoglitore per una settimana («funziona perfettamente») e ha chiesto di
+togliere ciò che il telefono ha sostituito. Misurato prima di togliere: dal 03/12 i 55 file
+arrivati dal telefono li aveva elaborati tutti il giro partito col push, entro 142 secondi;
+il ciclo programmato aveva fatto 130 giri a vuoto dal 07/12. Il tasto non è mai stato usato.
+
+| Cosa | Decisione |
+| --- | --- |
+| ciclo programmato (4 partenze l'ora, 16 giri, 5h20) | tolto: un giro per esecuzione, solo da push o a mano, esecuzioni accodate (`TestWorkflowSoloArrivi`) |
+| `sentinella.yml`, `allarme.py` | tolti (spenti dal 02/12) |
+| il tasto | resta come riserva, si preme solo se il telefono non manda |
+| conferma serate delle 11:00 | resta com'è, per decisione di Peppe |
+| task morti sul PC (`lentoni-dashboard-update`, `lentoni-piano-settembre`, `lentoni-controllo-battito`, `lentoni-guardia-partite`) | da cancellare a mano da Peppe nell'app: le cartelle in `C:/Users/gseid/Claude/Scheduled` non dicono se un task è attivo |
+
+In sospeso: **un avviso dal telefono.** Ora che la fonte è di nuovo automatica, se il
+raccoglitore smette di mandare durante una serata non lo dice nessuno. Detto a Peppe il 09/12:
+l'avviso giusto sta nel raccoglitore (notifica Termux quando EA non risponde per più giri), non
+su GitHub. Da fare più avanti, se lo vuole.
+
+Il battito resta, ma `ultimo_giro`, `interruzioni` e `fonte: irraggiungibile` non indicano più
+un guasto (README, «Il battito»): `battito.py` porta ancora la logica pensata per il ciclo, da
+semplificare se un giorno serve.

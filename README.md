@@ -5,18 +5,20 @@ raccolte dalle API pubbliche non ufficiali di EA e pubblicate come pagina web.
 
 **Dashboard online:** https://pesix97.github.io/lentoni-dashboard/
 
-Tutto si aggiorna da solo, **ogni venti minuti, sui server di GitHub**. Non serve tenere
+Tutto si aggiorna da solo: il **telefono di Peppe** legge EA ogni venti minuti e manda le
+partite nuove, e **i server di GitHub** le elaborano e pubblicano la pagina. Non serve tenere
 acceso nessun computer.
 
 ---
 
 ## Come funziona
 
-Il workflow `.github/workflows/aggiorna-dashboard.yml` esegue `giro.sh` **sedici volte a
-distanza di venti minuti**, coprendo **5 ore e 20** per ogni avvio. Vale sia quando parte
-dalla pianificazione sia quando lo si lancia a mano con *Run workflow*: il ciclo completo è
-il comportamento normale. L'unica eccezione è il push al codice, che ne esegue **uno solo**,
-perché lì serve solo verificare che la modifica produca una pagina valida. Ogni giro:
+Il workflow `.github/workflows/aggiorna-dashboard.yml` esegue `giro.sh` **una volta**, quando
+il raccoglitore (o il tasto) manda `arrivi/club.json`, quando cambia il codice, o a mano con
+*Run workflow*. Non ci sono partenze programmate: fino all'08/12/2026 c'era un ciclo di sedici
+giri da venti minuti con quattro partenze l'ora, nato per interrogare la fonte; dal 02/12 la
+fonte non si interroga più, e il 09/12 è stato tolto dopo averlo misurato (vedi «Il
+raccoglitore»). Ogni giro:
 
 1. legge da `club.json` quale club interrogare;
 2. guarda se è arrivato `arrivi/club.json`, mandato dal raccoglitore sul telefono o dal
@@ -123,6 +125,14 @@ diagnosi sbagliate in una notte.
 | `interruzioni` non vuoto | l'automazione ha smesso di girare per un periodo, poi è tornata |
 | `morti_sul_nascere` non vuoto | il workflow è partito ed è morto prima del primo giro |
 
+**Dal 09/12/2026 tre righe su cinque non indicano più un guasto.** Senza ciclo programmato
+si fa un giro solo quando arriva un file o cambia il codice: `ultimo_giro` vecchio di ore e
+`interruzioni` sono normali (fra una serata e l'altra il telefono manda un file ogni sei
+ore), e `fonte: irraggiungibile` vuol dire soltanto che quel giro non aveva un file da
+elaborare (un push di codice). Restano significativi `problema` e `morti_sul_nascere`. Se
+mancano partite, si guarda il registro del raccoglitore sul telefono (`--stato`), non il
+battito.
+
 Il secondo caso è quello che mancava, e conta perché **è indistinguibile da "non abbiamo
 giocato"**: il ciclo continuerebbe a girare regolarmente scrivendo "fonte non
 raggiungibile" in un log che nessuno legge, e il battito resterebbe verde perché diceva
@@ -143,6 +153,11 @@ stesso User-Agent completo (`UA_FONTE`), e `TestUserAgentFonte` controlla che si
 due file. (Tolti tutti e due il 02/12/2026, insieme a ogni richiesta automatica alla fonte: vedi
 «Il raccoglitore».) Davanti a un «irraggiungibile» che dura, la prima prova è la stessa richiesta da un
 PC con `-w "%{http_code}"`: 403 è un rifiuto, un timeout o un 5xx è un guasto del sito.
+
+**Tolto il 09/12/2026**, insieme a `allarme.py` e `sentinella.yml`, spenti dal 02/12: i
+paragrafi che seguono descrivono com'era e perché. Con il raccoglitore l'avviso utile è un
+altro — il telefono che smette di mandare dati durante una serata — e andrebbe dato dal
+telefono stesso, non da GitHub; per ora non c'è.
 
 **L'avviso parte da GitHub, non da fuori (27/11/2026).** Quel guasto il battito lo segnava
 giusto, ma per un giorno e mezzo non è arrivato nessun avviso: Peppe se n'è accorto da solo.
@@ -212,6 +227,10 @@ quando va tutto bene diventa rumore, e un allarme che suona sempre si impara a i
 Se il ciclo gira, la risposta è una riga sola.
 
 ### Quando il ciclo non gira
+
+Storia del ciclo programmato, tolto il 09/12/2026 (vedi «Come funziona»). Resta per la
+lezione sulla diagnosi, che vale per qualunque automazione; i rimedi elencati qui sotto
+parlano del ciclo di allora.
 
 La notte fra il **27 e il 28/08/2026** l'automazione è rimasta ferma **sedici ore** e la
 serata non è finita in archivio. Dieci partite si sono salvate per un soffio: la finestra
@@ -349,7 +368,8 @@ non due volte, e la chiave non va mai a EA né nel registro.
 
 È la riserva del raccoglitore, e lo era della fonte prima: le partite le manda Peppe dal suo
 browser, dove la pagina del club su proclubstracker si legge normalmente. Il gestore ha
-detto che dal proprio browser va bene. Peppe lo preme una o due volte a serata. Il tasto
+detto che dal proprio browser va bene. Dal 09/12/2026 si preme solo se il telefono non manda
+(spento, Termux fermo): fino ad allora Peppe lo premeva una o due volte a serata. Il tasto
 è un segnalibro.
 
 | Passo | Chi |
@@ -557,7 +577,6 @@ riuscito per coprire una finestra ampia, anche quando GitHub ne salta tre di fil
 | `controllo_dati.py` | Dopo ogni aggiornamento confronta i numeri scritti nella pagina con quelli del database, con SQL semplice e senza fidarsi del codice che ha generato la pagina: partite (id, gol, esito), contatori del club contro l'ultimo scaricamento, gol e assist della rosa (dalla lettura con più partite di ogni giocatore, la stessa regola della pagina), valori impossibili (voto fuori da 0–10, passaggi riusciti più dei tentati). Se qualcosa non torna esce con 1 e `giro.sh` pubblica solo il database; se è il controllo stesso a non girare (uscita 2) non blocca niente. Non confronta i gol dei giocatori con quelli della squadra (su 212 partite 29 non sommano, per autogol e uscite dall'elenco) né la rosa di un titolo chiuso. |
 | `battito.py` | Lo stato dell'automazione, con la memoria dei guasti. Il ramo `stato` ha un commit solo per scelta, quindi il registro vive dentro il file: una voce per ogni **cambiamento**, non per ogni giro. |
 | `tasto.py` | La riserva quando la fonte respinge il ciclo: decide se le partite mandate dal **tasto** (`arrivi/club.json`) si possono usare al posto della fonte (club e piattaforma giusti, forma attesa) e le passa a `giro.sh`. Vedi «Il tasto». |
-| `allarme.py` | Spento dal 02/12/2026 (`SPENTO`, vedi «L'avviso parte da GitHub»). L'avviso sul telefono: se un guasto dura da più di un'ora apre una segnalazione su GitHub che menziona Peppe, e la chiude quando rientra. Lo chiamano `giro.sh` dopo ogni battito e `.github/workflows/sentinella.yml` ogni ora (per il ciclo fermo). |
 | `ruoli.py` | La regola dei ruoli in un posto solo: chi conta, in che reparto, in che serata. Condivisa fra gli script. |
 | `serata.py` | La griglia di una serata da confermare, con le osservazioni su cosa non torna. |
 | `club.json` | Quale club è attivo. **Unico file da toccare al passaggio a FC 27.** |
@@ -565,7 +584,7 @@ riuscito per coprire una finestra ampia, anche quando GitHub ne salta tre di fil
 | `pagellone_fc26.json` | Il pagellone di fine stagione FC26, scritto a mano il 15/09/2026 e **congelato**: non viene ricalcolato a ogni giro, resta agganciato solo al titolo "FC 26" (vedi `README.md` più sotto). |
 | `traguardi.json` | I traguardi storici del club, scritti a mano e **congelati** come il pagellone: per ognuno le partite che l'hanno portato, la decisiva e gli eroi. La prima voce è la Divisione 1 del 07/11/2026. Vedi «Traguardi storici». |
 | `affidabilita.py` | Misura quali metriche si confermano nel tempo. Serve a decidere i pesi dell'Indice di Forza con i dati invece che a intuito. Con `--completa` misura tutte le voci, anche i pezzi della tecnica, con la divisione pari/dispari e un intervallo al 90% (ultimi risultati in `APPUNTI.md`, punto 5). |
-| `test_pipeline.py` | 167 test: ingest, duplicati, isolamento tra titoli, passaggio di titolo, qualità dei dati, modello, memoria del battito con interruzioni, esecuzioni e avvii, coerenza fra durata del ciclo e cadenza dei cron, minuti di partenza non affollati, controllo di apertura sulle pagine d'archivio, potatura del grezzo, numeri dichiarati nei testi, pagellone di fine stagione (struttura e aggancio al titolo), un nome con `</script>` che non deve chiudere il blocco dei dati, la Content-Security-Policy che ammette esattamente gli script della pagina, la carriera presa dalla lettura con più partite e messa insieme fra i titoli, i dati dell'avversario scritti per le partite nuove e recuperati dal grezzo per quelle già archiviate, le icone citate da pagine e manifest che esistono davvero, il tasto (il file di un altro club scartato, e `giro.sh` eseguito davvero con fonte muta o viva, con o senza file), l'avviso spento che non chiama GitHub, le partite fuori stagione tolte da statistiche, carriera, bilancio e conferma del mattino, il ciclo che non fa più richieste a proclubstracker (nemmeno `avversari.py`, che archivia gli avversari dal file del raccoglitore). |
+| `test_pipeline.py` | 151 test: ingest, duplicati, isolamento tra titoli, passaggio di titolo, qualità dei dati, modello, memoria del battito con interruzioni, esecuzioni e avvii, il workflow a un giro per esecuzione, senza partenze programmate e con l'accodamento al posto della cancellazione, controllo di apertura sulle pagine d'archivio, potatura del grezzo, numeri dichiarati nei testi, pagellone di fine stagione (struttura e aggancio al titolo), un nome con `</script>` che non deve chiudere il blocco dei dati, la Content-Security-Policy che ammette esattamente gli script della pagina, la carriera presa dalla lettura con più partite e messa insieme fra i titoli, i dati dell'avversario scritti per le partite nuove e recuperati dal grezzo per quelle già archiviate, le icone citate da pagine e manifest che esistono davvero, il tasto (il file di un altro club scartato, e `giro.sh` eseguito davvero con fonte muta o viva, con o senza file), le partite fuori stagione tolte da statistiche, carriera, bilancio e conferma del mattino, il ciclo che non fa più richieste a proclubstracker (nemmeno `avversari.py`, che archivia gli avversari dal file del raccoglitore). |
 | `test_apertura.js` | 17 controlli che **aprono davvero** `index.html` in un motore HTML (jsdom): il JavaScript gira senza errori, il menu ha voci, le tabelle hanno righe, le sezioni non sono tutte visibili insieme, e i comandi **rispondono al clic** invece di limitarsi a esistere. Nato il 29/08/2026, dopo che una dashboard inutilizzabile era finita online con tutti gli altri test verdi. |
 | `test_ruoli.js` | 120 controlli su ruoli, pesi dell’indice, testa a testa, novità dell’ultima serata, scheda giocatore e collegamenti interni, eseguiti sulla pagina generata. |
 | `test_tecnica.js` | 26 controlli sulla tecnica (più la regola delle 1–2 partite nella formazione tipo): **il riquadro Tecnica deve spiegare il numero della colonna, non un altro.** Le righe devono sommare alla colonna (ogni giocatore × 3 finestre × 5 pesi), il valore scritto in ogni riga deve essere quello che produce i punti a fianco, ogni riquadro della generale deve avere il totale della sua colonna. Poi i gol subiti dei difensori (pesi, verso della scala, valore di carriera contro le righe grezze) e il testa a testa, i cui pezzi devono tornare con i riquadri stampati. Nato il 31/08/2026, quando la colonna diceva 68 e il riquadro aperto sulla stessa riga diceva 71. |

@@ -1,13 +1,14 @@
 #!/usr/bin/env bash
-# Un singolo giro di aggiornamento: scarica, aggiorna il database, rigenera, pubblica.
+# Un singolo giro di aggiornamento: prende il file arrivato, aggiorna il database,
+# rigenera, pubblica.
 #
-# Vive in un file separato perche' il workflow lo esegue in ciclo: la pianificazione di
-# GitHub e' inaffidabile (misurato il 21/08/2026: con cadenza oraria impostata, in tre ore
-# e mezza e' partita una sola esecuzione), quindi invece di sperare in trigger puntuali
-# ogni esecuzione resta viva un paio d'ore e controlla piu' volte.
+# Dal 09/12/2026 il workflow lo esegue UNA volta per esecuzione, quando arriva un file dal
+# telefono o dal tasto (o cambia il codice). Fino all'08/12 lo eseguiva in un ciclo di 16
+# giri da 20 minuti, nato per interrogare la fonte nonostante la pianificazione di GitHub
+# inaffidabile: vedi il commento in testa al workflow.
 #
-# Esce sempre 0 se il database e' rimasto integro: un singolo giro fallito non deve
-# interrompere il ciclo, si ritenta tra venti minuti.
+# Esce sempre 0 se il database e' rimasto integro: un giro fallito non deve far fallire
+# l'esecuzione, il prossimo file arrivato lo ritenta.
 set -uo pipefail
 
 # Club e piattaforma vengono da club.json: al passaggio a un titolo nuovo (FC 27 e
@@ -25,18 +26,11 @@ except Exception:
 read -r CLUB_ID PIATTAFORMA <<< "$(leggi_club)"
 echo "  club attivo: $CLUB_ID ($PIATTAFORMA)"
 
-# I due tetti di attesa sulla rete, dichiarati qui perche' il ciclo del workflow ci
-# costruisce sopra la propria aritmetica - e un test la ricalcola da questi numeri.
-#
-# Servono perche' il caso peggiore non stava dentro il limite di GitHub. Misurato il
-# 28/08/2026: 16 giri con pause da 20 minuti fanno 300 minuti di sola attesa, e il timeout
-# dichiarato e' 350, quindi ai giri restano 50 minuti in tutto. Ma `avversari.py` poteva
-# prendersene fino a 5 a giro da solo (10 richieste con timeout di 30 secondi l'una),
-# cioe' 80 minuti: il ciclo sarebbe stato ucciso da GitHub verso il quattordicesimo giro.
-# Non si perdono partite - subentra l'esecuzione in coda - ma la copertura si accorcia
-# proprio nelle ore che contano, senza che nulla lo segnali.
+# Il tetto di attesa di avversari.py, dichiarato qui perche' il test del caso peggiore del
+# workflow (TestWorkflowSoloArrivi) lo legge da questo numero. Nato il 28/08/2026, quando
+# avversari.py interrogava club esterni e poteva prendersi cinque minuti a giro; dal
+# 02/12/2026 legge solo dal file arrivato, ma il tetto resta: e' un arricchimento.
 ATTESA_AVVERSARI=60    # secondi: tetto DURO, e' un di piu' e non deve dettare i tempi
-ATTESA_ALLARME=20      # secondi: tetto DURO dell'avviso (allarme.py), 27/11/2026
 
 # Battito. Serve a distinguere "l'automazione e' viva e non c'era nulla da fare" da
 # "l'automazione e' morta": sul ramo principale le due cose lasciano la stessa traccia,
@@ -80,14 +74,6 @@ scrivi_battito() {
     commit=$(git commit-tree "$albero" -m "$messaggio")
     git push -qf origin "$commit:refs/heads/stato"
   } >/dev/null 2>&1 || echo "  battito non aggiornato (non bloccante)"
-
-  # L'avviso sul telefono (27/11/2026): se il guasto dura da piu' di un'ora apre una
-  # segnalazione su GitHub che menziona Peppe, e la chiude quando rientra. Prima l'avviso
-  # dipendeva solo da controlli su claude.ai, senza notifica nel guasto del 26-27/11. Vedi allarme.py.
-  # Mai bloccante, e con un tetto: non deve poter allungare il giro.
-  if [ "$esito" != "--avvio" ] && [ -s /tmp/stato.json ]; then
-    timeout "$ATTESA_ALLARME" python3 allarme.py /tmp/stato.json || true
-  fi
 }
 
 # Modo "segna e basta": il workflow lo chiama appena parte, PRIMA del primo giro. Serve a
@@ -316,8 +302,7 @@ else
 fi
 
 # Se la pagina (o una pagina d'archivio) non si apriva, il battito lo dice: e' un guasto
-# della pipeline a valle, esattamente il caso per cui il campo `problema` esiste. I
-# controlli delle 23:45, 01:10 e 09:45 lo leggono e lo segnalano.
+# della pipeline a valle, esattamente il caso per cui il campo `problema` esiste.
 PROBLEMA_PIPELINE="${SOLO_DATABASE:+$PROBLEMA_SOLO_DB}"
 if [ -n "$ARCHIVIO_GUASTI" ]; then
   PROBLEMA_PIPELINE="${PROBLEMA_PIPELINE:+$PROBLEMA_PIPELINE; }pagine archivio non apribili: $ARCHIVIO_GUASTI"
