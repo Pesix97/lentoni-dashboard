@@ -2049,7 +2049,9 @@ Claude sul telefono. Alla conferma committa **solo `roles.json`** e lo spinge di
 spenta, da cancellare a mano. Orario: `0 10 * * *` in UTC, cioè le 11:00 d'inverno e le
 12:00 con l'ora legale. Provata a vuoto il 09/12 («Nessuna serata da confermare», 92
 confermate): **il push su `main` dal cloud non è ancora stato visto funzionare**, lo si vedrà
-alla prima serata vera.
+alla prima serata vera. La notifica sul telefono invece è provata (09/12, routine di prova «Lentoni
+prova notifica»): alla terza prova, dopo che Peppe ha sistemato le impostazioni di notifica, è
+arrivata e ha risposto «Ok» dall'app nove secondi dopo l'invio.
 
 In sospeso: **un avviso dal telefono.** Ora che la fonte è di nuovo automatica, se il
 raccoglitore smette di mandare durante una serata non lo dice nessuno. Detto a Peppe il 09/12:
