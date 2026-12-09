@@ -2117,6 +2117,31 @@ class TestBattito(unittest.TestCase):
         self.assertEqual(a["morti_sul_nascere"], [])
         self.assertEqual([x["run"] for x in b["morti_sul_nascere"]], ["222"])
 
+    def test_un_avvio_piu_vecchio_dei_giri_ricordati_non_e_morto(self):
+        """Il falso allarme del 09/12/2026: le due memorie hanno lunghezze diverse.
+
+        150 giri a venti minuti coprivano due giorni, 60 avvii quattro: ogni avvio piu'
+        vecchio del primo giro rimasto risultava senza giri, quindi «morto sul nascere».
+        Erano 30, e i 20 da push avevano tutti pubblicato il loro commit entro cinque minuti.
+        """
+        import battito
+        from datetime import datetime, timedelta
+        s = battito.segna_avvio({}, "2026-12-05T12:00:00Z", esecuzione="vecchio", evento="push")
+        s = battito.nuovo_stato(s, "ok", 88, None, "2026-12-05T12:01:00Z",
+                                esecuzione="vecchio", evento="push")
+        s = battito.segna_avvio(s, "2026-12-06T00:00:00Z", esecuzione="ciclo", evento="schedule")
+        t0 = datetime(2026, 12, 6, 0, 1)
+        for i in range(battito.ORARI + 5):   # abbastanza giri da far uscire quello di "vecchio"
+            s = battito.nuovo_stato(s, "ok", 88, None,
+                                    (t0 + timedelta(minutes=20 * i)).strftime("%Y-%m-%dT%H:%M:%SZ"),
+                                    esecuzione="ciclo", evento="schedule")
+        self.assertNotIn("vecchio", {g["r"] for g in s["giri_recenti"]},
+                         "il test non riproduce il caso: il giro vecchio e' ancora in memoria")
+        s = battito.segna_avvio(s, "2026-12-09T00:00:00Z", esecuzione="nuovo", evento="push")
+        self.assertEqual(s["morti_sul_nascere"], [],
+                         "un run che ha girato e' dato per morto solo perche' i suoi giri "
+                         "sono usciti dalla memoria")
+
     def test_gli_avvii_sopravvivono_ai_giri_successivi(self):
         # nuovo_stato() riscrive il file da capo: se non riportasse `avvii`, il primo giro
         # cancellerebbe il segno appena scritto e tutto questo non servirebbe a niente.

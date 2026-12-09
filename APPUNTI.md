@@ -2040,3 +2040,11 @@ su GitHub. Da fare più avanti, se lo vuole.
 Il battito resta, ma `ultimo_giro`, `interruzioni` e `fonte: irraggiungibile` non indicano più
 un guasto (README, «Il battito»): `battito.py` porta ancora la logica pensata per il ciclo, da
 semplificare se un giorno serve.
+
+**I 30 «morti sul nascere» erano un falso allarme** (visto lo stesso giorno). Le due memorie del
+battito hanno lunghezze diverse — 150 giri, 60 avvii — e con il ciclo da 20 minuti i giri
+coprivano due giorni, gli avvii quattro: ogni avvio più vecchio del primo giro rimasto
+risultava senza giri. Verificato su una fonte indipendente: i 20 run da push dell'elenco
+avevano tutti pubblicato il loro commit entro cinque minuti. Corretto in `battito.py`: quando
+la memoria dei giri è piena, un avvio più vecchio del primo giro rimasto non si giudica.
+Sui dati veri l'elenco passa da 30 a 0.

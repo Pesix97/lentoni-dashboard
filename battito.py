@@ -123,7 +123,18 @@ def _morti_sul_nascere(avvii, giri):
     L'avvio piu' recente non conta: e' quello in corso, e il suo primo giro deve ancora
     arrivare. Contarlo produrrebbe un allarme ad ogni esecuzione.
     """
-    fatti = {g.get("r") for g in (giri or []) if isinstance(g, dict)}
+    giri = [g for g in (giri or []) if isinstance(g, dict)]
+    fatti = {g.get("r") for g in giri}
+    # Le due memorie hanno lunghezze diverse: ORARI giri, AVVII avvii. Quando quella dei giri
+    # e' piena, i giri piu' vecchi sono stati scartati, e un avvio precedente al primo giro
+    # rimasto non si puo' giudicare: i suoi giri c'erano, ma non sono piu' in memoria.
+    # Trovato il 09/12/2026: con il ciclo da 20 minuti 150 giri coprivano due giorni e 60
+    # avvii quattro, e 30 run erano dati per morti mentre tutti quelli da push avevano
+    # pubblicato il loro commit. Se la memoria non e' piena non si e' perso niente, e un
+    # avvio senza giri e' davvero un run morto.
+    if len(giri) >= ORARI and giri[0].get("q"):
+        dal = giri[0]["q"]
+        avvii = [a for a in avvii[:-1] if (a.get("quando") or "") >= dal] + avvii[-1:]
     return [a for a in avvii[:-1] if a.get("run") not in fatti and a.get("run") != "?"]
 
 
