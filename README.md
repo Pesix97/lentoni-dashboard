@@ -597,6 +597,7 @@ riuscito per coprire una finestra ampia, anche quando GitHub ne salta tre di fil
 | `test_telefono.js` | 27 controlli sulla **vista da telefono** di Giocatori, Carriera, Partite, Serate, Avversari, Indice di Forza, Vittorie e sconfitte, Scheda osservatore, Dati squadra (la parte che era Riepilogo) e Formazione: per ognuna delle 16 statistiche del pannello, il numero grande di ogni giocatore contro `DATA.roster` (e il totale di carriera contro `DATA.carriera`), l'ordine, il pulsante che dice la scelta, l'inversione al secondo tocco, le nove tessere della riga aperta, il tocco che apre e chiude e «Apri scheda completa» che apre la scheda giusta; in Partite ogni riga (esito, avversario, risultato, tipo) e ogni intestazione di serata (le partite sotto e il saldo) contro `DATA.matches` e `DATA.serate`, anche con il filtro per tipo, e le pagelle della partita aperta contro `DATA.matchPlayers`; in Serate, per ogni serata di ogni mese del calendario, i riquadri (partite, saldo, gol), le righe delle partite, il tasto «mostra tutte» oltre la quinta e i giocatori (presenze, media, gol, assist, stelle) rifatti dalle pagelle. Se i dati non hanno una serata con due tipi di partita il test ne crea una, perché un saldo contato sul tipo sbagliato non resti senza prova. Il CSS non lo vede: va guardato a 375px in un Chromium vero. In Avversari, contro `DATA.matches` raggruppate da capo: le prime 20 per recenza, ogni riga dei 297 avversari, l'ordine, la ricerca anche fra le righe nascoste e le fasce di livello. Nell'Indice di Forza ogni riga da telefono contro le colonne della stessa riga (che `test_indice.js` rifà dai dati grezzi), il reparto scelto, i conti sui pulsanti e il pulsante della tecnica. Per le ultime quattro voci vedi «Le ultime voci di Altro sul telefono». Nato il 18/11/2026, vedi «Giocatori sul telefono», «Partite sul telefono», «Serate sul telefono», «Avversari sul telefono» e «Indice di Forza sul telefono». |
 | `test_raccoglitore.mjs` | 31 controlli sul **raccoglitore** del telefono, con EA e GitHub finti: il file mandato passa `tasto.py`, parte solo con partite nuove (o ogni 6 ore), non chiede amichevoli, chiede 10 partite e non 5, passa lo sha e riprova dopo un 409, legge al massimo 5 avversari e solo quando manda, User-Agent onesto, la chiave mai a EA né nel registro. Nato il 02/12/2026, vedi «Il raccoglitore». |
 | `test_squadra.js` | 10 controlli su **Dati squadra**: per ognuno dei tre filtri (tutte, ultimo mese, ultime 10) ogni tessera della scheda e ogni riga di «Noi contro loro» rifatte sommando `DATA.matches` e `DATA.matchPlayers`, con il numero di partite che hanno i dati dell'avversario; che i filtri contino partite diverse; la carriera della squadra di ogni titolo rifatta dalle partite **della pagina di quel titolo** (index.html e `archivio/*.html`), non dai numeri che Python mette in `DATA.carriera.squadra`; il vecchio indirizzo `#riepilogo` che porta alla pagina nuova. Nato il 01/12/2026, vedi «Dati squadra». |
+| `test_grafici.js` | 9 controlli sui **grafici con le voci da scegliere** (Andamento, Due voci a confronto, Squadra nel tempo): le medie rifatte da `DATA.matches`, `DATA.matchPlayers` e `DATA.serate` con formule scritte nel test, senza funzioni della pagina, contro le tabelle «Vedi i numeri» che la pagina stampa. Tutti i casi: ogni voce × ogni finestra (10, 20, tutto) × ogni giocatore che si può scegliere × ogni serata, con la media della squadra accanto; ogni coppia del confronto con chi c'è, chi no e la mediana; ogni voce della squadra, noi e loro. Se nessuno manca dalle ultime 10 serate il test toglie un giocatore da quelle serate, perché la regola che lo esclude abbia un caso su cui sbagliare. Ci mette circa un minuto. Nato il 10/12/2026, vedi «Grafici con le voci da scegliere». |
 | `raw/club_search.json` | Fotografia del club presa a mano, usata per stemma e regione. **Non** per la piattaforma. |
 
 ---
@@ -1101,6 +1102,50 @@ trasformava in schede una per riga e allargava la pagina: con tre colonne, e con
 scorrono di lato, stanno nello schermo. Guardato a 390px il 01/12/2026, dentro un riquadro
 largo 390: Chrome senza finestra non scende sotto i 500px, e uno screenshot fatto lì
 direttamente mostra la pagina tagliata, non quella vera.
+
+### Grafici con le voci da scegliere (10/12/2026)
+
+Tre grafici chiesti da Peppe, provati prima su un prototipo a parte e approvati prima di
+toccare la pagina: **Andamento** e **Due voci a confronto** in Giocatori, sotto il testa a
+testa; **Squadra nel tempo** in Dati squadra, sotto «Noi contro loro». Il codice sta in
+`pagina.js` (`graficiAndamento`, `graficiConfronto`, `graficiSquadra`, separati dal disegno);
+sotto ogni grafico c'è la tabella «Vedi i numeri», scritta dagli stessi numeri, che è anche
+quella che `test_grafici.js` confronta.
+
+Perché sono fatti così:
+
+- **niente che si veda già altrove.** Il prototipo aveva una classifica a barre per voce: è
+  stata tolta perché Gol, Assist e Media voto stanno già nella rosa. Andamento aggiunge quello
+  che la rosa non ha (la strada, non solo la media di tutto il titolo); Squadra nel tempo
+  aggiunge la strada alla fotografia di «Noi contro loro»;
+- **le finestre sono 10 partite, 20 partite, tutto** (Peppe, 10/12/2026), uguali nei tre
+  grafici. Con «tutto» la linea parte dalla quinta partita: prima sono una o due partite e
+  oscilla a caso;
+- **un punto per serata, non per partita.** Sul prototipo la squadra con un punto per partita
+  (444) era un elettrocardiogramma; a fine serata (73 punti) si legge la tendenza;
+- **le coppie del confronto sono fisse.** Con due menu liberi si potevano mettere insieme voci
+  che non rispondono a nessuna domanda. Il criterio non è la correlazione: misurata il
+  10/12/2026 sui 15 giocatori di FC 27 con almeno 30 partite, tiri e voto hanno r = 0,51 (il
+  voto di EA premia chi entra nell'azione), mentre contrasti tentati e % vinti hanno r = −0,80
+  ed è una delle coppie più utili. Conta che la coppia risponda a una domanda; le quattro zone
+  sotto il grafico dicono cosa vuol dire stare in ognuna;
+- **con 10 e 20 partite il confronto lascia fuori chi non gioca da 10 serate.** Le «ultime
+  10» di chi non si vede da settimane finirebbero accanto a quelle di ieri;
+- **la linea della squadra in Andamento** è la media di tutte le pagelle per le voci del
+  giocatore, e i risultati della squadra in tutte le partite per «la squadra quando gioca lui»:
+  per quelle la media delle pagelle peserebbe ogni partita per quanti erano in campo;
+- **le voci noi contro loro** (tiri, passaggi, contrasti) usano solo le partite con i numeri
+  dell'avversario, come la tabella sopra; una partita senza, contata come zero, abbassava la
+  media «loro» (sul prototipo succedeva);
+- **le percentuali sono riusciti / tentati sui totali**, come ovunque nella pagina.
+
+I colori delle linee sono `#4f9bf5`, `#e76624`, `#00a888`, passati dal validatore di palette
+della skill dataviz sul fondo dei pannelli (`#12171f`), tutte le coppie: l'azzurro del tema
+(`#6ea2ff`) è troppo chiaro per stare accanto agli altri due e non passa il controllo di
+luminosità.
+
+Due sessioni nello stesso giorno (il 06/12/2026: pomeriggio e notte) prendono anche l'ora
+d'inizio sull'asse e in tabella, altrimenti sarebbero due «06/12» indistinguibili.
 
 ## I pesi dell'Indice di Forza stanno in un posto solo
 

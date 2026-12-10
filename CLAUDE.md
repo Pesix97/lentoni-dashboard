@@ -103,6 +103,7 @@ node test_traguardi.js index.html    # i traguardi storici: eroi, partita decisi
 node test_avversari.js index.html    # livello degli avversari: noi e loro letti nello stesso momento
 node test_telefono.js index.html     # tutte le sezioni rifatte per il telefono, contro i dati grezzi
 node test_squadra.js index.html      # Dati squadra: scheda e noi contro loro rifatti dalle partite, per ogni filtro
+node test_grafici.js index.html      # i grafici con le voci da scegliere, rifatti dalle partite per ogni voce, finestra e giocatore
 node test_raccoglitore.mjs           # il raccoglitore del telefono, con EA e GitHub finti
 ```
 

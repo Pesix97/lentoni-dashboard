@@ -176,6 +176,62 @@
     <div id="h2hVoci"></div>
     <div id="h2hNote" style="margin-top:12px;"></div>
   </div>
+
+  <h2 id="grafici-andamento" style="margin-top:22px;">Andamento <span class="h2-sub">fino a tre giocatori nel tempo, contro la media della squadra</span></h2>
+  <details class="spiega">
+    <summary>Come funziona</summary>
+    <div class="panel" style="margin-bottom:12px;">
+      <div style="font-size:12px; color:var(--muted); line-height:1.5;">
+        Ogni punto è la media del giocatore <strong style="color:var(--text);">sulle sue ultime partite</strong>
+        (10, 20, o tutte quelle giocate fino a lì), calcolata alla fine di ogni serata in cui ha giocato.
+        Con «Tutto» la linea parte dalla quinta partita.
+        <br><br>
+        La linea tratteggiata è <strong style="color:var(--text);">la squadra sulle stesse ultime partite</strong>:
+        per le voci del giocatore è la media di tutte le pagelle, per «la squadra quando gioca lui» sono i
+        risultati della squadra in tutte le partite.
+        <br><br>
+        Le percentuali sono calcolate sui totali (riusciti diviso tentati), non come media delle percentuali di
+        ogni partita. Si scelgono i giocatori con almeno <span class="graf-min">__MIN_GAMES__</span> partite in archivio.
+      </div>
+    </div>
+  </details>
+  <div class="panel">
+    <div class="graf-ctrl">
+      <label>Voce <select class="h2h-select" id="andVar"></select></label>
+      <div class="graf-seg" id="andFin" role="group" aria-label="Su quante partite"></div>
+    </div>
+    <div class="graf-chips" id="andGioc"></div>
+    <div class="graf-fig"><canvas id="chartAndamento" role="img" aria-label="Andamento dei giocatori scelti"></canvas></div>
+    <p class="graf-nota" id="andNota"></p>
+    <details class="graf-numeri"><summary>Vedi i numeri</summary><div class="table-wrap"><table id="andTab"></table></div></details>
+  </div>
+
+  <h2 id="grafici-confronto" style="margin-top:22px;">Due voci a confronto <span class="h2-sub">un punto per giocatore, su due cose legate fra loro</span></h2>
+  <details class="spiega">
+    <summary>Come funziona</summary>
+    <div class="panel" style="margin-bottom:12px;">
+      <div style="font-size:12px; color:var(--muted); line-height:1.5;">
+        Ogni punto è un giocatore, con la sua media per partita sulle due voci. Le linee tratteggiate sono
+        <strong style="color:var(--text);">la mediana del gruppo</strong>: dividono il grafico in quattro zone,
+        e sotto il grafico c'è cosa vuol dire stare in ognuna.
+        <br><br>
+        Le coppie sono fisse: ognuna risponde a una domanda (chi finalizza, chi rifinisce, chi difende e quanto
+        bene). <strong style="color:var(--text);">«Tutto»</strong> mostra chi ha almeno
+        <span class="graf-min">__MIN_GAMES__</span> partite in archivio. <strong style="color:var(--text);">10 e 20</strong>
+        usano le ultime 10 o 20 partite di ognuno, e solo per chi ha giocato in una delle ultime 10 serate.
+      </div>
+    </div>
+  </details>
+  <div class="panel">
+    <div class="graf-ctrl">
+      <label>Confronto <select class="h2h-select graf-largo" id="xyCop"></select></label>
+      <div class="graf-seg" id="xyFin" role="group" aria-label="Su quante partite"></div>
+    </div>
+    <div class="graf-fig"><canvas id="chartConfronto" role="img" aria-label="Giocatori su due voci"></canvas></div>
+    <div class="graf-zone" id="xyZone"></div>
+    <p class="graf-nota" id="xyNota"></p>
+    <details class="graf-numeri"><summary>Vedi i numeri</summary><div class="table-wrap"><table id="xyTab"></table></div></details>
+  </div>
 </section>
 
 <section id="carriera">
@@ -520,6 +576,29 @@
         <tbody></tbody>
       </table>
     </div>
+  </div>
+  <h2 id="grafici-squadra" style="margin-top:22px;">Squadra nel tempo <span class="h2-sub">la strada che ha portato ai numeri di oggi</span></h2>
+  <details class="spiega">
+    <summary>Come funziona</summary>
+    <div class="panel" style="margin-bottom:12px;">
+      <div style="font-size:12px; color:var(--muted); line-height:1.5;">
+        Un punto alla fine di ogni serata: <strong style="color:var(--text);">la media sulle ultime partite</strong>
+        giocate fino a lì (10, 20, o tutte dall'inizio del titolo). Il filtro qui sopra non vale per questo grafico,
+        che ha il suo.
+        <br><br>
+        Le voci «noi contro loro» (tiri, passaggi, contrasti) usano solo le partite in cui EA ha mandato anche i
+        numeri dell'avversario, come la tabella qui sopra.
+      </div>
+    </div>
+  </details>
+  <div class="panel">
+    <div class="graf-ctrl">
+      <label>Voce <select class="h2h-select" id="sqVar"></select></label>
+      <div class="graf-seg" id="sqFin" role="group" aria-label="Su quante partite"></div>
+    </div>
+    <div class="graf-fig"><canvas id="chartSquadraTempo" role="img" aria-label="La squadra nel tempo"></canvas></div>
+    <p class="graf-nota" id="sqNota"></p>
+    <details class="graf-numeri"><summary>Vedi i numeri</summary><div class="table-wrap"><table id="sqTab"></table></div></details>
   </div>
   <h2 style="margin-top:22px;">Carriera nel club <span class="h2-sub">titolo per titolo, sulle partite archiviate</span></h2>
   <div class="panel">

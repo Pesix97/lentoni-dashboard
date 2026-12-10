@@ -611,6 +611,27 @@ button{font-family:inherit;}
   .filter-btn{cursor:pointer;}
   .filter-btn:active{transform:scale(.94);}
 
+  /* ---- Grafici con le voci da scegliere (10/12/2026): Andamento, Due voci a confronto, Squadra nel tempo ---- */
+  .graf-ctrl{display:flex; flex-wrap:wrap; gap:10px 16px; align-items:flex-end; margin-bottom:12px;}
+  .graf-ctrl label{display:flex; flex-direction:column; gap:4px; font-size:12px; color:var(--muted);}
+  .graf-ctrl select.h2h-select{min-width:240px; max-width:100%;}
+  .graf-ctrl select.graf-largo{min-width:320px;}
+  .graf-seg{display:flex; flex-wrap:wrap; gap:6px;}
+  .graf-chips{display:flex; flex-wrap:wrap; gap:6px; margin-bottom:12px;}
+  .graf-chips .filter-btn i{width:9px; height:9px; border-radius:50%; background:var(--border); display:inline-block;}
+  .graf-chips .filter-btn span{color:var(--muted); font-size:12px;}
+  .graf-fig{position:relative; height:340px;}
+  .graf-fig canvas{position:absolute; inset:0; width:100% !important; height:100% !important; max-height:none;}
+  .graf-zone{display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:4px 16px; margin-top:10px; font-size:13px; color:var(--muted);}
+  .graf-zone b{color:var(--text); font-weight:500; display:inline-block; width:1.4em;}
+  .graf-nota{color:var(--muted); font-size:12px; margin:8px 0 0;}
+  .graf-nota:empty{display:none;}
+  details.graf-numeri{margin-top:10px; font-size:13px;}
+  details.graf-numeri > summary{cursor:pointer; color:var(--muted);}
+  details.graf-numeri .table-wrap{max-height:320px; margin-top:8px;}
+  details.graf-numeri th{cursor:default;}
+  details.graf-numeri td:not(:first-child), details.graf-numeri th:not(:first-child){text-align:right; font-variant-numeric:tabular-nums;}
+
   /* ---- Responsive: tablet/mobile (≤700px) ---- */
   @media (max-width:700px){
     .grid-cards, #opponentCards{grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px;}
@@ -626,6 +647,11 @@ button{font-family:inherit;}
     .calDay{font-size:11px;}
     .calDay .badge{font-size:9px; padding:0 4px;}
     select.h2h-select{width:100%; min-width:0;}
+    .graf-ctrl label{width:100%;}
+    .graf-ctrl select.h2h-select, .graf-ctrl select.graf-largo{min-width:0;}
+    .graf-fig{height:290px;}
+    .graf-chips{gap:5px;}
+    .graf-chips .filter-btn{min-height:32px; padding:0 10px; font-size:13px; gap:5px;}
     .h2h-controls{flex-direction:column; align-items:stretch;}
     .h2h-vs{text-align:center;}
     .lb-controls{flex-direction:column; align-items:stretch;}

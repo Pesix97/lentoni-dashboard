@@ -4052,6 +4052,384 @@ function squadraMedia(tot, n){ return n > 0 ? (tot / n).toFixed(1) : "-"; }
         <td>${t.media_voto == null ? "-" : t.media_voto.toFixed(2)}</td></tr>`).join("");
 })();
 
+// ---- Grafici con le voci da scegliere (10/12/2026) ----
+// Tre grafici, provati prima su un prototipo e approvati da Peppe: l'andamento di un giocatore
+// contro la squadra (Giocatori), due voci legate fra loro a confronto (Giocatori), la squadra
+// nel tempo (Dati squadra). Vedi README, «Grafici con le voci da scegliere».
+//
+// I conti stanno in graficiAndamento(), graficiConfronto() e graficiSquadra(), separati dal
+// disegno, e finiscono anche nella tabella «Vedi i numeri» sotto ogni grafico: test_grafici.js
+// li rifa' da capo partendo da DATA.matches e DATA.matchPlayers e confronta con quelle tabelle,
+// per ogni voce, ogni finestra e ogni giocatore.
+//
+// Tre regole valgono per tutti e tre:
+// - una media e' la somma dei numeratori divisa per la somma dei denominatori: per le
+//   percentuali e' riusciti / tentati sui totali, non la media delle percentuali di ogni partita
+//   (una partita con un tiro solo pesava quanto una con dieci);
+// - le finestre sono 10 partite, 20 partite o tutto; una finestra di N si disegna solo quando le
+//   partite sono almeno N, «tutto» dalla quinta (GRAF_MIN_TUTTO): prima sono una o due partite e
+//   la linea oscilla a caso;
+// - un punto per serata, non uno per partita: con 444 partite la linea per partita era solo
+//   rumore (visto sul prototipo).
+const GRAF_MIN_TUTTO = 5;
+const GRAF_FINESTRE = [["10", "10 partite"], ["20", "20 partite"], ["tutto", "Tutto"]];
+const graf = { serie: ["#4f9bf5", "#e76624", "#00a888"] };   // validati: vedi README
+
+// Le voci di un giocatore, su una riga {m, p} (la partita e la sua pagella).
+const GRAF_VOCI_GIOCATORE = [
+  ["Rendimento", {
+    voto: { t: "Voto", num: x => x.p.rating > 0 ? x.p.rating : 0, den: x => x.p.rating > 0 ? 1 : 0, d: 2 },
+    motm: { t: "% migliore in campo", num: x => 100 * (Number(x.p.mom) || 0), den: () => 1, d: 1, pct: 1 } }],
+  ["Attacco", {
+    gol:  { t: "Gol", num: x => x.p.goals || 0, den: () => 1, d: 2 },
+    ass:  { t: "Assist", num: x => x.p.assists || 0, den: () => 1, d: 2 },
+    ga:   { t: "Gol + assist", num: x => (x.p.goals || 0) + (x.p.assists || 0), den: () => 1, d: 2 },
+    part: { t: "% gol della squadra in cui c'entra", num: x => 100 * ((x.p.goals || 0) + (x.p.assists || 0)), den: x => x.m.goals_for || 0, d: 1, pct: 1 },
+    tiri: { t: "Tiri", num: x => x.p.shots || 0, den: () => 1, d: 2 },
+    conv: { t: "% tiri in gol", num: x => 100 * (x.p.goals || 0), den: x => x.p.shots || 0, d: 1, pct: 1 } }],
+  ["Costruzione", {
+    pt:   { t: "Passaggi tentati", num: x => x.p.pass_attempts || 0, den: () => 1, d: 1 },
+    pr:   { t: "Passaggi riusciti", num: x => x.p.passes_made || 0, den: () => 1, d: 1 },
+    pp:   { t: "% passaggi riusciti", num: x => 100 * (x.p.passes_made || 0), den: x => x.p.pass_attempts || 0, d: 1, pct: 1 } }],
+  ["Difesa", {
+    ct:   { t: "Contrasti tentati", num: x => x.p.tackle_attempts || 0, den: () => 1, d: 2 },
+    cr:   { t: "Contrasti vinti", num: x => x.p.tackles_made || 0, den: () => 1, d: 2 },
+    cp:   { t: "% contrasti vinti", num: x => 100 * (x.p.tackles_made || 0), den: x => x.p.tackle_attempts || 0, d: 1, pct: 1 } }],
+  // Il risultato della squadra nelle partite in cui c'era lui: la linea di riferimento e' la
+  // squadra in tutte le partite, non la media delle pagelle (pesata su quanti erano in campo).
+  ["La squadra quando gioca lui", {
+    sv:   { t: "% vittorie", num: x => x.m.win ? 100 : 0, den: () => 1, d: 1, pct: 1, sq: 1 },
+    spt:  { t: "Punti per partita", num: x => x.m.win ? 3 : x.m.tie ? 1 : 0, den: () => 1, d: 2, sq: 1 },
+    sgf:  { t: "Gol fatti dalla squadra", num: x => x.m.goals_for || 0, den: () => 1, d: 2, sq: 1 },
+    sgs:  { t: "Gol subiti dalla squadra", num: x => x.m.goals_against || 0, den: () => 1, d: 2, sq: 1 },
+    sdr:  { t: "Differenza reti", num: x => (x.m.goals_for || 0) - (x.m.goals_against || 0), den: () => 1, d: 2, sq: 1, neg: 1 } }],
+];
+const GRAF_VG = Object.assign({}, ...GRAF_VOCI_GIOCATORE.map(g => g[1]));
+
+// Le coppie del confronto: solo quelle che rispondono a una domanda (Peppe, 10/12/2026: con due
+// voci libere «tiri e voto» non dice niente). q = le zone [↖, ↗, ↙, ↘].
+const GRAF_COPPIE = [
+  { t: "Tiri e gol: chi finalizza", x: "tiri", y: "gol", q: ["segna tanto con pochi tiri", "tira tanto e segna tanto", "tira poco e segna poco", "tira tanto, segna poco"] },
+  { t: "Tiri e precisione: quanto tira e quanto bene", x: "tiri", y: "conv", q: ["pochi tiri ma precisi", "tira tanto ed è preciso", "pochi tiri, poco precisi", "tira tanto, sbaglia tanto"] },
+  { t: "Gol e assist: finalizzatore o rifinitore", x: "gol", y: "ass", q: ["rifinitore", "segna e fa segnare", "poco dentro i gol", "finalizzatore"] },
+  { t: "Passaggi riusciti e assist: la manovra diventa occasioni?", x: "pr", y: "ass", q: ["pochi passaggi, tanti assist", "costruisce e rifinisce", "poco nella manovra", "fa girare palla, pochi assist"] },
+  { t: "Passaggi tentati e precisione", x: "pt", y: "pp", q: ["pochi passaggi, precisi", "tanti passaggi e precisi", "pochi passaggi, imprecisi", "tanti passaggi, ne perde"] },
+  { t: "Contrasti tentati e vinti: quanto difende e quanto bene", x: "ct", y: "cp", q: ["pochi contrasti ma vinti", "difende tanto e bene", "pochi contrasti, persi", "tanti contrasti, ne perde"] },
+  { t: "Con lui in campo: gol fatti e subiti dalla squadra", x: "sgf", y: "sgs", q: ["si segna poco e si subisce tanto", "si segna tanto e si subisce tanto", "si segna poco e si subisce poco", "si segna tanto e si subisce poco"] },
+];
+
+// Le voci della squadra, su una partita. Tiri, passaggi e contrasti nostri sono la somma delle
+// pagelle (come in Dati squadra). Le voci con `avv` usano solo le partite in cui EA ha mandato
+// anche i numeri dell'avversario, per tutte e due le parti: stessa regola di «Noi contro loro».
+function grafSomma(m, campo){
+  return (DATA.matchPlayers[m.match_id] || []).reduce((t, p) => t + (Number(p[campo]) || 0), 0);
+}
+const GRAF_VOCI_SQUADRA = [
+  ["Risultati", {
+    pti: { t: "Punti per partita", d: 2, lati: [["Punti", m => m.win ? 3 : m.tie ? 1 : 0, () => 1]] },
+    vit: { t: "% vittorie", d: 1, pct: 1, lati: [["Vittorie", m => m.win ? 100 : 0, () => 1]] },
+    dr:  { t: "Differenza reti", d: 2, neg: 1, lati: [["Differenza reti", m => (m.goals_for || 0) - (m.goals_against || 0), () => 1]] },
+    cs:  { t: "% partite senza subire gol", d: 1, pct: 1, lati: [["Senza subire gol", m => (m.goals_against || 0) === 0 ? 100 : 0, () => 1]] } }],
+  ["Gol e tiri", {
+    gol:  { t: "Gol fatti e subiti", d: 2, lati: [["Noi", m => m.goals_for || 0, () => 1], ["Loro", m => m.goals_against || 0, () => 1]] },
+    tiri: { t: "Tiri", d: 1, avv: 1, lati: [["Noi", m => grafSomma(m, "shots"), () => 1], ["Loro", m => m.opp_shots || 0, () => 1]] },
+    conv: { t: "% tiri in gol", d: 1, pct: 1, avv: 1, lati: [["Noi", m => 100 * (m.goals_for || 0), m => grafSomma(m, "shots")], ["Loro", m => 100 * (m.goals_against || 0), m => m.opp_shots || 0]] } }],
+  ["Gioco", {
+    pr: { t: "Passaggi riusciti", d: 1, avv: 1, lati: [["Noi", m => grafSomma(m, "passes_made"), () => 1], ["Loro", m => m.opp_passes_made || 0, () => 1]] },
+    pp: { t: "% passaggi riusciti", d: 1, pct: 1, avv: 1, lati: [["Noi", m => 100 * grafSomma(m, "passes_made"), m => grafSomma(m, "pass_attempts")], ["Loro", m => 100 * (m.opp_passes_made || 0), m => m.opp_pass_attempts || 0]] },
+    ct: { t: "Contrasti tentati", d: 1, avv: 1, lati: [["Noi", m => grafSomma(m, "tackle_attempts"), () => 1], ["Loro", m => m.opp_tackle_attempts || 0, () => 1]] },
+    cp: { t: "% contrasti vinti", d: 1, pct: 1, avv: 1, lati: [["Noi", m => 100 * grafSomma(m, "tackles_made"), m => grafSomma(m, "tackle_attempts")], ["Loro", m => 100 * (m.opp_tackles_made || 0), m => m.opp_tackle_attempts || 0]] } }],
+];
+const GRAF_VS = Object.assign({}, ...GRAF_VOCI_SQUADRA.map(g => g[1]));
+
+function grafMedia(lista, num, den){
+  let n = 0, d = 0;
+  for(const x of lista){ n += num(x); d += den(x); }
+  return d > 0 ? n / d : null;
+}
+function grafFinestra(lista, j, fin){ return lista.slice(fin === "tutto" ? 0 : Math.max(0, j - Number(fin) + 1), j + 1); }
+function grafPronta(j, fin){ return j + 1 >= (fin === "tutto" ? GRAF_MIN_TUTTO : Number(fin)); }
+function grafNumero(v, V){
+  if(v == null || !isFinite(v)) return "-";
+  return v.toLocaleString("it-IT", { minimumFractionDigits: V.d, maximumFractionDigits: V.d }) + (V.pct ? "%" : "");
+}
+function grafHaAvversario(m){ return m.opp_players != null && m.opp_shots != null; }
+
+// Le serate in ordine di tempo, ognuna con le sue partite in ordine (le partite senza serata,
+// cioe' senza orario, restano una serata a se').
+// Due sessioni nello stesso giorno (il 06/12/2026: pomeriggio e notte) prendono anche l'ora
+// d'inizio, altrimenti l'asse e la tabella avrebbero due «06/12» indistinguibili.
+const GRAF_SERATE = (function(){
+  const lista = serateDi(PARTITE_CRONO).map(s => ({
+    giorno: s.serata ? s.serata.giorno : giornoDellaPartita(s.partite[0].match_id),
+    inizio: s.serata ? s.serata.inizio : "", partite: s.partite }));
+  const volte = {};
+  lista.forEach(s => { volte[s.giorno] = (volte[s.giorno] || 0) + 1; });
+  lista.forEach(s => { if(volte[s.giorno] > 1 && s.inizio) s.giorno += " " + s.inizio; });
+  return lista;
+})();
+const GRAF_INDICE = new Map(PARTITE_CRONO.map((m, i) => [m.match_id, i]));
+const GRAF_SERATA_DI = new Map();
+GRAF_SERATE.forEach((s, k) => s.partite.forEach(m => GRAF_SERATA_DI.set(m.match_id, k)));
+// Le pagelle di ogni giocatore, in ordine di tempo.
+const GRAF_RIGHE = new Map();
+PARTITE_CRONO.forEach(m => (DATA.matchPlayers[m.match_id] || []).forEach(p => {
+  if(!GRAF_RIGHE.has(p.player_name)) GRAF_RIGHE.set(p.player_name, []);
+  GRAF_RIGHE.get(p.player_name).push({ m, p });
+}));
+// I giocatori fra cui scegliere: quelli con almeno LEADERBOARD_MIN_GAMES partite in archivio,
+// dal piu' presente. Se nessuno ci arriva (i primi giorni di un titolo), tutti.
+const GRAF_GIOCATORI = (function(){
+  const tutti = [...GRAF_RIGHE.keys()].sort((a, b) => GRAF_RIGHE.get(b).length - GRAF_RIGHE.get(a).length);
+  const sopra = tutti.filter(n => GRAF_RIGHE.get(n).length >= LEADERBOARD_MIN_GAMES);
+  return sopra.length ? sopra : tutti;
+})();
+
+// Andamento: per ogni serata, il valore di ogni giocatore scelto (null se non ha giocato
+// quella sera o non ha ancora abbastanza partite) e quello della squadra.
+function graficiAndamento(nomi, chiave, fin){
+  const V = GRAF_VG[chiave];
+  const giocatori = nomi.map(nome => {
+    const righe = GRAF_RIGHE.get(nome) || [];
+    const valori = GRAF_SERATE.map(() => null), partite = GRAF_SERATE.map(() => 0);
+    righe.forEach((r, j) => {
+      const k = GRAF_SERATA_DI.get(r.m.match_id);
+      partite[k]++;
+      // l'ultima riga della serata sovrascrive le precedenti: resta la media a fine serata
+      valori[k] = grafPronta(j, fin) ? grafMedia(grafFinestra(righe, j, fin), V.num, V.den) : null;
+    });
+    return { nome, valori, partite, totale: righe.length };
+  });
+  const squadra = GRAF_SERATE.map(s => {
+    const j = GRAF_INDICE.get(s.partite[s.partite.length - 1].match_id);
+    if(!grafPronta(j, fin)) return null;
+    const finestra = grafFinestra(PARTITE_CRONO, j, fin);
+    return V.sq
+      ? grafMedia(finestra.map(m => ({ m, p: {} })), V.num, V.den)
+      : grafMedia(finestra.flatMap(m => (DATA.matchPlayers[m.match_id] || []).map(p => ({ m, p }))), V.num, V.den);
+  });
+  return { V, etichette: GRAF_SERATE.map(s => s.giorno), partiteSerata: GRAF_SERATE.map(s => s.partite.length), giocatori, squadra };
+}
+
+// Confronto: un punto per giocatore. «Tutto»: almeno LEADERBOARD_MIN_GAMES partite in archivio.
+// 10 / 20: le sue ultime N, solo se le ha e se ha giocato in una delle ultime 10 serate - senza,
+// le «ultime 10» di chi non gioca da settimane finirebbero accanto a quelle di ieri.
+function graficiConfronto(indice, fin){
+  const C = GRAF_COPPIE[indice], VX = GRAF_VG[C.x], VY = GRAF_VG[C.y];
+  const recenti = new Set(GRAF_SERATE.slice(-10).flatMap(s => s.partite.map(m => m.match_id)));
+  const punti = [], esclusi = [];
+  [...GRAF_RIGHE.keys()].sort((a, b) => GRAF_RIGHE.get(b).length - GRAF_RIGHE.get(a).length).forEach(nome => {
+    const righe = GRAF_RIGHE.get(nome);
+    const dentro = fin === "tutto"
+      ? righe.length >= Math.max(1, LEADERBOARD_MIN_GAMES)
+      : righe.length >= Number(fin) && righe.some(r => recenti.has(r.m.match_id));
+    const usate = fin === "tutto" ? righe : righe.slice(-Number(fin));
+    const x = dentro ? grafMedia(usate, VX.num, VX.den) : null, y = dentro ? grafMedia(usate, VY.num, VY.den) : null;
+    if(x == null || y == null){ esclusi.push({ nome, partite: righe.length }); return; }
+    punti.push({ nome, x, y, partite: usate.length });
+  });
+  const mediana = a => { const s = a.slice().sort((p, q) => p - q), h = s.length >> 1;
+    return s.length ? (s.length % 2 ? s[h] : (s[h - 1] + s[h]) / 2) : null; };
+  return { C, VX, VY, punti, esclusi, medX: mediana(punti.map(p => p.x)), medY: mediana(punti.map(p => p.y)) };
+}
+
+// Squadra nel tempo: a fine di ogni serata, la media sulle ultime partite giocate fino a li'.
+function graficiSquadra(chiave, fin){
+  const V = GRAF_VS[chiave];
+  const valide = V.avv ? PARTITE_CRONO.filter(grafHaAvversario) : PARTITE_CRONO;
+  const pos = new Map(valide.map((m, i) => [m.match_id, i]));
+  const righe = [];
+  GRAF_SERATE.forEach(s => {
+    const sue = s.partite.filter(m => pos.has(m.match_id));
+    if(!sue.length) return;
+    const j = pos.get(sue[sue.length - 1].match_id);
+    const finestra = grafFinestra(valide, j, fin);
+    righe.push({ giorno: s.giorno, partite: s.partite.length,
+                 valori: V.lati.map(([, num, den]) => grafPronta(j, fin) ? grafMedia(finestra, num, den) : null) });
+  });
+  return { V, righe, usate: valide.length, totali: PARTITE_CRONO.length };
+}
+
+// ---- Il disegno ----
+function grafPulsanti(el, scelta, onScegli){
+  el.innerHTML = GRAF_FINESTRE.map(([v, t]) =>
+    `<button type="button" class="filter-btn${v === scelta ? " active" : ""}" data-fin="${v}" aria-pressed="${v === scelta}">${t}</button>`).join("");
+  el.addEventListener("click", e => {
+    const b = e.target.closest("[data-fin]");
+    if(!b) return;
+    el.querySelectorAll("[data-fin]").forEach(x => { const si = x === b; x.classList.toggle("active", si); x.setAttribute("aria-pressed", si); });
+    onScegli(b.dataset.fin);
+  });
+}
+function grafMenu(el, gruppi, scelta){
+  el.innerHTML = gruppi.map(([g, voci]) => `<optgroup label="${g}">` +
+    Object.entries(voci).map(([k, v]) => `<option value="${k}"${k === scelta ? " selected" : ""}>${v.t}</option>`).join("") + "</optgroup>").join("");
+}
+// I decimali dei numeri sull'asse seguono il passo fra due tacche (con passo 0,05 e un
+// decimale si leggeva «2,3 2,3»).
+function grafTacche(V){
+  return { color: cssVar("--muted", "#8f9aae"), callback(v, i, t){
+    const passo = t.length > 1 ? Math.abs(t[1].value - t[0].value) : 1;
+    return Number(v).toLocaleString("it-IT", { maximumFractionDigits: passo >= 1 ? 0 : passo >= .1 ? 1 : 2,
+      minimumFractionDigits: passo >= 1 ? 0 : passo >= .1 ? 1 : 2 }) + (V.pct ? "%" : ""); } };
+}
+function grafTooltip(){
+  return { backgroundColor: cssVar("--side", "#0e1218"), borderColor: cssVar("--border", "#222a37"), borderWidth: 1, padding: 10,
+           titleColor: cssVar("--text", "#e9edf4"), bodyColor: cssVar("--text", "#e9edf4"), boxPadding: 4, usePointStyle: true };
+}
+const GRAF_LEGENDA = { labels: { usePointStyle: true, boxWidth: 8, boxHeight: 8, color: cssVar("--muted", "#8f9aae") } };
+
+disegnaQuando("giocatori", function renderGraficiAndamento(){
+  const sel = document.getElementById("andVar");
+  if(!sel) return;
+  const st = { voce: "voto", fin: "20", scelti: GRAF_GIOCATORI.slice(0, 1) };
+  let grafico = null;
+  grafMenu(sel, GRAF_VOCI_GIOCATORE, st.voce);
+  sel.addEventListener("change", () => { st.voce = sel.value; disegna(); });
+  grafPulsanti(document.getElementById("andFin"), st.fin, f => { st.fin = f; disegna(); });
+  const chips = document.getElementById("andGioc");
+  chips.addEventListener("click", e => {
+    const b = e.target.closest("[data-i]");
+    if(!b) return;
+    const nome = GRAF_GIOCATORI[Number(b.dataset.i)], k = st.scelti.indexOf(nome);
+    if(k >= 0){ if(st.scelti.length > 1) st.scelti.splice(k, 1); }
+    else { if(st.scelti.length === 3) st.scelti.shift(); st.scelti.push(nome); }
+    disegna();
+  });
+  function disegna(){
+    // Il pulsante porta la posizione nell'elenco, non il nome: un nome con & o " arriva gia'
+    // neutralizzato (&amp;), e l'attributo lo restituirebbe decodificato, diverso dalla chiave.
+    chips.innerHTML = GRAF_GIOCATORI.map((n, i) => { const k = st.scelti.indexOf(n);
+      return `<button type="button" class="filter-btn${k >= 0 ? " active" : ""}" data-i="${i}" aria-pressed="${k >= 0}">`
+           + `<i${k >= 0 ? ` style="background:${graf.serie[k]}"` : ""}></i>${n} <span>${GRAF_RIGHE.get(n).length}</span></button>`; }).join("");
+    const a = graficiAndamento(st.scelti, st.voce, st.fin), V = a.V;
+    const ds = a.giocatori.map((g, k) => ({ label: testoDaHtml(g.nome), data: g.valori, partite: g.partite,
+      borderColor: graf.serie[k], backgroundColor: graf.serie[k], borderWidth: 2, pointRadius: 0, pointHoverRadius: 5, tension: .25, spanGaps: true }));
+    ds.push({ label: "Media squadra", data: a.squadra, rif: true, borderColor: cssVar("--muted", "#8f9aae"), backgroundColor: cssVar("--muted", "#8f9aae"),
+      borderDash: [5, 4], borderWidth: 1.5, pointRadius: 0, pointHoverRadius: 0, tension: .25, spanGaps: true });
+    if(grafico) grafico.destroy();
+    grafico = new Chart(document.getElementById("chartAndamento"), { type: "line", data: { labels: a.etichette, datasets: ds },
+      options: { responsive: true, maintainAspectRatio: false, animation: { duration: 250 }, interaction: { mode: "index", intersect: false },
+        scales: { x: { grid: { display: false }, ticks: { color: cssVar("--muted", "#8f9aae"), maxTicksLimit: window.innerWidth < 700 ? 5 : 10, maxRotation: 0 } },
+                  y: { grid: { color: cssVar("--soft", "#1a212c") }, ticks: grafTacche(V) } },
+        plugins: { legend: GRAF_LEGENDA,
+          tooltip: { ...grafTooltip(), filter: i => i.raw != null && (i.dataset.rif || i.dataset.partite[i.dataIndex] > 0), callbacks: {
+            title: it => "Serata del " + it[0].label,
+            label: i => ` ${i.dataset.label}: ${grafNumero(i.raw, V)}` + (i.dataset.rif ? "" : ` (${i.dataset.partite[i.dataIndex]} partite quella sera)`) } } } } });
+    const corti = a.giocatori.filter(g => !grafPronta(g.totale - 1, st.fin)).map(g => g.nome);
+    document.getElementById("andNota").innerHTML = corti.length
+      ? `${corti.join(", ")}: meno di ${st.fin === "tutto" ? GRAF_MIN_TUTTO : st.fin} partite in archivio, la linea non c'è.` : "";
+    // La tabella: le serate in cui ha giocato almeno uno dei scelti, dalla piu' recente.
+    const tab = document.getElementById("andTab");
+    const righe = a.etichette.map((e, k) => ({ e, k })).filter(({ k }) => a.giocatori.some(g => g.partite[k] > 0)).reverse();
+    tab.innerHTML = `<thead><tr><th>Serata</th>${a.giocatori.map(g => `<th data-nome="${g.nome}">${g.nome}</th>`).join("")}<th>Media squadra</th></tr></thead><tbody>`
+      + righe.map(({ e, k }) => `<tr data-serata="${k}"><td>${e}</td>${a.giocatori.map(g =>
+          `<td>${g.partite[k] > 0 ? grafNumero(g.valori[k], V) : ""}</td>`).join("")}<td>${grafNumero(a.squadra[k], V)}</td></tr>`).join("") + "</tbody>";
+  }
+  disegna();
+});
+
+disegnaQuando("giocatori", function renderGraficiConfronto(){
+  const sel = document.getElementById("xyCop");
+  if(!sel) return;
+  const st = { coppia: 0, fin: "tutto" };
+  let grafico = null;
+  sel.innerHTML = GRAF_COPPIE.map((c, i) => `<option value="${i}">${c.t}</option>`).join("");
+  sel.addEventListener("change", () => { st.coppia = Number(sel.value); disegna(); });
+  grafPulsanti(document.getElementById("xyFin"), st.fin, f => { st.fin = f; disegna(); });
+  const nascostiEl = document.createElement("p");
+  nascostiEl.className = "graf-nota";
+  document.getElementById("xyNota").after(nascostiEl);
+  // I nomi accanto ai punti: a destra, a sinistra, sopra, sotto, in diagonale; se non c'e' posto
+  // libero il nome si elenca sotto il grafico invece di finire sopra un altro.
+  const nomi = { id: "grafNomi", afterDatasetsDraw(ch){
+    const c = ch.ctx, a = ch.chartArea, meta = ch.getDatasetMeta(0), dati = ch.data.datasets[0].data;
+    const occ = meta.data.map(q => [q.x - 7, q.y - 7, q.x + 7, q.y + 7]), nascosti = [];
+    c.save(); c.font = "12px Geist, system-ui, sans-serif"; c.fillStyle = cssVar("--text", "#e9edf4"); c.textBaseline = "middle";
+    meta.data.forEach((q, i) => {
+      const t = testoDaHtml(dati[i].nome), w = c.measureText(t).width;
+      const prove = [[q.x + 9, q.y], [q.x - 9 - w, q.y], [q.x - w / 2, q.y - 15], [q.x - w / 2, q.y + 15], [q.x + 6, q.y - 15],
+                     [q.x - w - 6, q.y - 15], [q.x + 6, q.y + 15], [q.x - w - 6, q.y + 15], [q.x - w / 2, q.y - 28], [q.x - w / 2, q.y + 28]];
+      for(const [x, y] of prove){
+        if(x < a.left || x + w > a.right || y - 8 < a.top || y + 8 > a.bottom) continue;
+        const box = [x - 2, y - 8, x + w + 2, y + 8];
+        if(occ.some(b => box[0] < b[2] && box[2] > b[0] && box[1] < b[3] && box[3] > b[1])) continue;
+        occ.push(box); c.fillText(t, x, y); return;
+      }
+      nascosti.push(dati[i].nome);
+    });
+    c.restore();
+    nascostiEl.innerHTML = nascosti.length ? `Senza nome per mancanza di spazio: ${nascosti.join(", ")} (tocca il punto per vederlo).` : "";
+  } };
+  const mediane = { id: "grafMediane", beforeDatasetsDraw(ch){
+    const { ctx: c, chartArea: a, scales: { x, y } } = ch, md = ch.options.plugins.grafMediane;
+    if(!md) return;
+    c.save(); c.strokeStyle = "#3a4760"; c.setLineDash([5, 4]); c.lineWidth = 1;
+    if(md.x != null){ const px = x.getPixelForValue(md.x); c.beginPath(); c.moveTo(px, a.top); c.lineTo(px, a.bottom); c.stroke(); }
+    if(md.y != null){ const py = y.getPixelForValue(md.y); c.beginPath(); c.moveTo(a.left, py); c.lineTo(a.right, py); c.stroke(); }
+    c.restore();
+  } };
+  // Margine attorno ai punti, ma mai sotto zero per una voce che non puo' esserlo.
+  const asse = (vs, V, f) => { const o = { grace: `${f * 100}%` }; if(!vs.length) return o;
+    const lo = Math.min(...vs), hi = Math.max(...vs), pad = (hi - lo || 1) * f;
+    if(!V.neg && lo - pad < 0) o.min = 0;
+    if(V.pct && hi + pad > 100) o.max = 100;
+    return o; };
+  function disegna(){
+    const r = graficiConfronto(st.coppia, st.fin), { VX, VY } = r;
+    document.getElementById("xyZone").innerHTML = ["↖", "↗", "↙", "↘"].map((f, i) => `<span><b>${f}</b>${r.C.q[i]}</span>`).join("");
+    if(grafico) grafico.destroy();
+    grafico = new Chart(document.getElementById("chartConfronto"), { type: "scatter", plugins: [nomi, mediane],
+      data: { datasets: [{ data: r.punti, backgroundColor: graf.serie[0], borderColor: cssVar("--panel", "#12171f"), borderWidth: 2,
+                           pointRadius: 6, pointHoverRadius: 8, pointHitRadius: 12 }] },
+      options: { responsive: true, maintainAspectRatio: false, animation: { duration: 250 }, layout: { padding: { right: 8, top: 8 } },
+        scales: { x: { ...asse(r.punti.map(p => p.x), VX, .12), title: { display: true, text: VX.t, color: cssVar("--muted", "#8f9aae") },
+                       grid: { color: cssVar("--soft", "#1a212c") }, ticks: grafTacche(VX) },
+                  y: { ...asse(r.punti.map(p => p.y), VY, .2), title: { display: true, text: VY.t, color: cssVar("--muted", "#8f9aae") },
+                       grid: { color: cssVar("--soft", "#1a212c") }, ticks: grafTacche(VY) } },
+        plugins: { legend: { display: false }, grafMediane: { x: r.medX, y: r.medY },
+          tooltip: { ...grafTooltip(), callbacks: { title: it => `${testoDaHtml(it[0].raw.nome)} · ${it[0].raw.partite} partite`,
+            label: i => [` ${VX.t}: ${grafNumero(i.raw.x, VX)}`, ` ${VY.t}: ${grafNumero(i.raw.y, VY)}`] } } } } });
+    document.getElementById("xyNota").innerHTML = r.esclusi.length
+      ? "Esclusi: " + r.esclusi.map(e => `${e.nome} (${e.partite})`).join(", ")
+        + (st.fin === "tutto" ? ` (meno di ${LEADERBOARD_MIN_GAMES} partite in archivio).` : ` (meno di ${st.fin} partite, o assenti nelle ultime 10 serate).`)
+      : "";
+    document.getElementById("xyTab").innerHTML = `<thead><tr><th>Giocatore</th><th>Partite</th><th>${VX.t}</th><th>${VY.t}</th></tr></thead><tbody>`
+      + r.punti.map(p => `<tr data-nome="${p.nome}"><td>${p.nome}</td><td>${p.partite}</td><td>${grafNumero(p.x, VX)}</td><td>${grafNumero(p.y, VY)}</td></tr>`).join("")
+      + `<tr class="graf-mediana"><td>Mediana</td><td></td><td>${grafNumero(r.medX, VX)}</td><td>${grafNumero(r.medY, VY)}</td></tr></tbody>`;
+  }
+  disegna();
+});
+
+disegnaQuando("squadra", function renderGraficiSquadra(){
+  const sel = document.getElementById("sqVar");
+  if(!sel) return;
+  const st = { voce: "gol", fin: "20" };
+  let grafico = null;
+  grafMenu(sel, GRAF_VOCI_SQUADRA, st.voce);
+  sel.addEventListener("change", () => { st.voce = sel.value; disegna(); });
+  grafPulsanti(document.getElementById("sqFin"), st.fin, f => { st.fin = f; disegna(); });
+  function disegna(){
+    const r = graficiSquadra(st.voce, st.fin), V = r.V;
+    const nomeFin = st.fin === "tutto" ? "dall'inizio" : `ultime ${st.fin}`;
+    if(grafico) grafico.destroy();
+    grafico = new Chart(document.getElementById("chartSquadraTempo"), { type: "line",
+      data: { labels: r.righe.map(x => x.giorno), datasets: V.lati.map(([nome], k) => ({ label: nome, data: r.righe.map(x => x.valori[k]),
+        borderColor: graf.serie[k], backgroundColor: graf.serie[k], borderWidth: 2, pointRadius: 0, pointHoverRadius: 5, tension: .2 })) },
+      options: { responsive: true, maintainAspectRatio: false, animation: { duration: 250 }, interaction: { mode: "index", intersect: false },
+        scales: { x: { grid: { display: false }, ticks: { color: cssVar("--muted", "#8f9aae"), maxTicksLimit: window.innerWidth < 700 ? 5 : 10, maxRotation: 0 } },
+                  y: { beginAtZero: !V.pct && !V.neg, grid: { color: c => V.neg && c.tick.value === 0 ? "#3a4760" : cssVar("--soft", "#1a212c") }, ticks: grafTacche(V) } },
+        plugins: { legend: V.lati.length > 1 ? GRAF_LEGENDA : { display: false },
+          tooltip: { ...grafTooltip(), callbacks: { title: it => `Fine serata del ${it[0].label} (${r.righe[it[0].dataIndex].partite} partite) · ${nomeFin}`,
+            label: i => ` ${i.dataset.label}: ${grafNumero(i.raw, V)}` } } } } });
+    document.getElementById("sqNota").textContent = V.avv && r.usate < r.totali
+      ? `Su ${r.usate} partite di ${r.totali}: nelle altre EA non ha mandato i numeri dell'avversario.` : "";
+    document.getElementById("sqTab").innerHTML = `<thead><tr><th>Serata</th><th>Partite</th>${V.lati.map(l => `<th>${l[0]} (${nomeFin})</th>`).join("")}</tr></thead><tbody>`
+      + r.righe.slice().reverse().map(x => `<tr><td>${x.giorno}</td><td>${x.partite}</td>${x.valori.map(v => `<td>${grafNumero(v, V)}</td>`).join("")}</tr>`).join("") + "</tbody>";
+  }
+  disegna();
+});
+
 // ---- Distribuzione risultati per margine di gol ----
 disegnaQuando("squadra", function renderResultsDistribution(){
   const ctx = document.getElementById("chartResultsDist");
