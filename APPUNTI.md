@@ -1,6 +1,6 @@
 # Appunti — questioni aperte
 
-Aggiornato l'11/11/2026. Il README spiega **come funziona** il progetto; qui c'è solo
+Aggiornato il 15/12/2026. Il README spiega **come funziona** il progetto; qui c'è solo
 quello che è **rimasto in sospeso**, così una conversazione nuova parte informata.
 
 **Regola di questo file: se una riga qui dentro non è più vera, va corretta subito.** Il
@@ -33,34 +33,22 @@ Per quella c'è un'attività pianificata, **`lentoni-rilettura-appunti`, ogni do
 rilegge questi tre file contro lo stato vero del codice e propone le correzioni, senza
 applicarle finché non c'è un sì esplicito. Non sostituisce il fatto che i difetti veri li
 trova chi legge — anche questo l'ha trovato Peppe — ma mette un limite a quanto a lungo una
-riga può restare falsa: sette giorni.
+riga può restare falsa: sette giorni, **se gira**. È legata al PC di Peppe (deve essere acceso)
+e lavora nella cartella `C:\dev`, che deve essere fra quelle collegate alla routine: dal 06/12
+al 15/12/2026 è rimasta sospesa («dispositivo assente») ed era ancora collegata a Downloads,
+quindi l'esecuzione del 30/11 non ha letto niente e per due settimane nessuno ha riletto.
 
 ---
 
 ## Da fare quando capita
 
-**Raccoglitore dal telefono su EA: costruito il 02/12/2026, da installare sul telefono.**
-Il 02/12 il gestore di proclubstracker ha risposto: niente richieste automatiche alla sua API
-(anche ad altri club ha detto no); guardare la pagina dal proprio browser va bene. Lo stesso
-giorno, su decisione di Peppe:
-
-- tolte dal ciclo tutte le richieste alla fonte: `giro.sh` non scarica più niente,
-  `avversari.py` non va più in rete, `prova-fonte.yml` cancellato. `TestNienteRichiesteAutomatiche`
-  impedisce che tornino;
-- costruito `raccoglitore/raccoglitore.mjs`, che gira sul telefono di Peppe (Samsung Galaxy
-  S25, Android) in Termux e legge EA ogni 20 minuti. Provato dal PC il 02/12: EA risponde,
-  il file passa `tasto.py` e l'archiviazione (0 partite doppie). In Node e non in Python
-  perché Akamai respinge Python (vedi README);
-- il tasto resta come riserva: Peppe lo preme una o due volte a serata.
-
-**Da fare:** Peppe installa Termux e Termux:Boot (da F-Droid), crea la chiave «Raccoglitore
-Lentoni» e lancia `installa.sh`; poi due o tre serate di prova accanto al tasto, guardando nei
-commit «(dal telefono)» contro «(dal tasto)». Dopo, si può semplificare il workflow: i cron
-ogni 15 minuti non servono più, perché ogni file arrivato fa partire il suo giro con il push.
-Non toccato il 02/12 per non cambiare il ciclo prima della prova.
+**Raccoglitore dal telefono su EA: installato e in uso dal 03/12/2026.** Il ciclo programmato
+è stato tolto il 09/12 e il tasto si preme solo se il telefono non manda: vedi «Pulizia dopo il
+raccoglitore» e README, «Il raccoglitore».
 
 **Dopo la prima serata col raccoglitore: la carriera completa dei giocatori (deciso con Peppe
-il 02/12/2026).** EA ha `members/career/stats?platform=…&clubId=…`, che proclubstracker non
+il 02/12/2026).** La condizione è soddisfatta dal 03/12/2026; resta da fare (al 15/12 nel codice
+non c'è ancora `members/career/stats`). EA ha `members/career/stats?platform=…&clubId=…`, che proclubstracker non
 passava: per ogni membro partite, gol, assist, MVP e media voto su tutta la piattaforma, non
 solo con i Lentoni (provato il 02/12: risponde 200, voci `name, proPos, gamesPlayed, goals,
 assists, manOfTheMatch, ratingAve, prevGoals, favoritePosition`). Da aggiungere al raccoglitore
@@ -81,8 +69,8 @@ Peppe l'ha installato il 30/11 e lo usa da tutti e due. La sera del 30/11 la fon
 a quattro giri su GitHub (20:59, 22:20, 22:40, 23:49 UTC), il resto è entrato dal tasto:
 alla mattina del 01/12 l'archivio aveva 565 partite (561 il 30/11), l'ultima alle 23:46 UTC.
 L'icona sulla home che salva da sola non si può fare: la fonte blocca il CORS (README).
-Il tasto resta una toppa: l'unica via che riporta il ciclo automatico è chiedere al gestore
-di proclubstracker di lasciarlo passare (proposto a Peppe, non ancora deciso).
+Superato: il gestore di proclubstracker ha detto no il 02/12, e l'automatico è tornato col
+raccoglitore.
 
 ## Programmato per settembre
 
@@ -789,9 +777,15 @@ di analisi conviene chiedersi se i dati bastano a farlo parlare.
 
 Finiti i playoff il 01/12, Peppe ha chiesto di non contare le partite fino alla ripartenza
 della stagione: «una volta finiti i playoff io te lo dico, e il giorno in cui ricomincia la
-stagione te lo ridico». In roles.json, `fuori_stagione`, c'è il periodo aperto dal
-2026-12-01T22:20Z (dopo l'ultima di playoff, prima della prima amichevole). **Quando Peppe
-dice che la stagione è ripartita, si scrive `al` con l'ora della prima partita che conta.**
+stagione te lo ridico». In roles.json, `fuori_stagione`, il periodo va dal 2026-12-01T22:20Z (dopo l'ultima di playoff)
+al 2026-12-03T00:00Z: **chiuso da Peppe il 04/12**, modificando il file dal sito di GitHub
+(`d3b845f`). Fuori stagione restano le 3 partite di campionato del 01/12 dopo i playoff; la
+prima che conta di nuovo è del 03/12 alle 23:13 UTC. Al prossimo periodo `al` si scrive con
+l'ora della prima partita che conta.
+
+Da ricordare: il sito di GitHub non valida `roles.json`. Il primo salvataggio del 04/12 aveva
+rotto il JSON (`"al": "al": …`), corretto un minuto dopo (`f1454c0`). Dopo una modifica fatta
+lì conviene guardare che il workflow sia finito bene.
 Vedi README, «Partite fuori stagione».
 
 Lo skill rating non si corregge: è un numero di EA e non sappiamo ricalcolarlo. Il 02/12
@@ -805,10 +799,10 @@ ha attraversato sessioni complete di 7, 9 e 10 partite. Ogni volta il contatore 
 l'archivio hanno detto lo stesso numero: **zero partite perse**. La prova che mancava al
 21/08 è stata fatta, e ripetuta.
 
-**Quello che resta non verificato** è il comportamento a PC spento con l'app chiusa. Il
-23/08 l'app era chiusa e ha funzionato, il che basta a dire che non dipende da Cowork;
-manca solo la prova formale a macchina spenta, che è una formalità visto che tutto gira
-sui server di GitHub.
+**La prova a PC spento: superata dalla storia.** Dal 03/12/2026 i dati li manda il telefono,
+non più un ciclo su GitHub, quindi la domanda non si pone più. Il punto scoperto ora è il
+telefono che smette di mandare durante una serata (vedi «Pulizia dopo il raccoglitore», «In
+sospeso: un avviso dal telefono»).
 
 **`test_la_guardia_regge_a_una_riga_ricostruita`: risolto il 27/09/2026 (`b6d3dd1`).** Il test ricostruiva il feed dal club FC 26, ma `potatura.py` tiene il grezzo solo delle ultime 15 partite in tutto il database, non per club: dopo il 18/09 il `raw_json` di FC 26 era uscito dalla finestra e il test falliva sempre con «feed delle partite vuoto». Ora `_ricostruisci_raw()` accetta un `club_id` e il test usa `CLUB_ATTIVO` (oggi 18510, FC 27). **Da ricordare:** `CLUB_ATTIVO` in `test_pipeline.py` va aggiornato a mano al prossimo passaggio di titolo.
 
@@ -2030,7 +2024,7 @@ il ciclo programmato aveva fatto 130 giri a vuoto dal 07/12. Il tasto non è mai
 | `sentinella.yml`, `allarme.py` | tolti (spenti dal 02/12) |
 | il tasto | resta come riserva, si preme solo se il telefono non manda |
 | conferma serate delle 11:00 | rifatta in cloud lo stesso giorno, vedi sotto |
-| routine su claude.ai «Lentoni controllo battito» e «Lentoni guardia partite» (spente dal 02/12, leggono campi del battito che non indicano più un guasto) | da cancellare a mano da Peppe: lo strumento delle routine non ha la cancellazione. Le cartelle in `C:/Users/gseid/Claude/Scheduled` sono avanzi: le versioni locali sono state cancellate il 14/10, le routine vivono tutte su claude.ai |
+| routine su claude.ai «Lentoni controllo battito» e «Lentoni guardia partite» (spente dal 02/12, leggono campi del battito che non indicano più un guasto) | cancellate da Peppe (verificato il 15/12/2026: non compaiono più fra le routine). Le cartelle in `C:/Users/gseid/Claude/Scheduled` sono avanzi: le versioni locali sono state cancellate il 14/10, le routine vivono tutte su claude.ai |
 
 **La conferma serate era legata al PC, e lo si era detto sbagliato due volte.** La routine
 «Lentoni conferma serata» aveva come dispositivo il PC di Peppe e lavorava nella cartella
@@ -2045,8 +2039,7 @@ presenta le serate e aspetta la risposta di Peppe nella sessione, che si apre an
 Claude sul telefono. Alla conferma committa **solo `roles.json`** e lo spinge direttamente su
 `main` (il proxy git del cloud non limita i rami; nessun file credenziali): il push di
 `roles.json` fa partire il workflow, che rigenera la pagina. Niente `index.html` né
-`lentoni.db` dal cloud, così non si scontra con i giri del telefono. La vecchia routine è
-spenta, da cancellare a mano. Orario: `0 10 * * *` in UTC, cioè le 11:00 d'inverno e le
+`lentoni.db` dal cloud, così non si scontra con i giri del telefono. La vecchia routine è stata cancellata da Peppe (verificato il 15/12/2026). Orario: `0 10 * * *` in UTC, cioè le 11:00 d'inverno e le
 12:00 con l'ora legale. Provata a vuoto il 09/12 («Nessuna serata da confermare», 92
 confermate): il push su `main` dal cloud è provato. La prima prova ha preso un 403 («Claude doesn't have
 GitHub access to Pesix97/lentoni-dashboard»): il repository è pubblico, quindi il clone

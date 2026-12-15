@@ -197,6 +197,10 @@ Quello che da spento nessuno segnala: una pipeline rotta dopo una pressione del 
 tasto dice «salvato» quando il file è su GitHub, non quando la pagina si è aggiornata), e
 il ciclo fermo.
 
+**Storia: questi controlli sono stati spenti il 02/12/2026 e poi cancellati.** Dal raccoglitore
+in poi nessun controllo legge il battito; l'avviso utile starebbe sul telefono (APPUNTI, «In
+sospeso: un avviso dal telefono»). Il resto del paragrafo descrive com'era.
+
 **Chi legge il battito, e quando.** (Durante il guasto della fonte del 26–27/11/2026 non hanno avvisato: l'esecuzione non aveva lo strumento per le notifiche push. Vedi «L'avviso parte da GitHub».) Due attività programmate **online**, che girano nel cloud e non
 hanno bisogno del PC (dal 14/10/2026 le versioni locali dell'app sono state cancellate; sono
 visibili e modificabili da `list_triggers`). **Notificano sul telefono quando c'è un guasto o un avviso, e quello delle 09:45 anche quando va
@@ -951,7 +955,8 @@ Quella metà si trova solo rileggendo — ed è stata trovata così.
 Per non lasciarla al caso c'è un'attività pianificata, **`lentoni-rilettura-appunti`, ogni
 domenica**: rilegge `APPUNTI.md`, `README.md` e `CLAUDE.md` contro lo stato vero del
 codice, guarda cosa è cambiato nella settimana e propone le correzioni. Non applica niente
-senza un sì esplicito.
+senza un sì esplicito. È legata al PC di Peppe e lavora in `C:\dev`: se il PC è spento o la
+cartella non è collegata alla routine, non gira (dal 06/12 al 15/12/2026 è rimasta sospesa).
 
 Cerca **due guasti diversi**, ed è importante che siano due:
 
@@ -968,7 +973,7 @@ riga è un giudizio, non una regola.
 
 Niente di tutto questo sostituisce chi legge: le lacune di quel giorno le ha trovate il
 club, non un controllo. Quello che cambia è il limite — una riga falsa resta in piedi al
-massimo sette giorni invece che indefinitamente.
+massimo sette giorni invece che indefinitamente, a patto che la routine giri.
 
 ## Test
 
