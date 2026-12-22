@@ -7,7 +7,10 @@
 //   3. le amichevoli non si chiedono a EA e non si mandano;
 //   4. passa lo sha del file gia' presente, e se GitHub dice 409 riprova una volta;
 //   5. gli avversari: al massimo 5 per giro, mai il nostro club, non riletti prima di 14 giorni;
-//   6. la chiave va solo nell'intestazione verso GitHub, mai verso EA, mai nel registro.
+//   6. la chiave va solo nell'intestazione verso GitHub, mai verso EA, mai nel registro;
+//   7. l'avviso: niente al primo invio fallito, la notifica dal secondo di fila (sempre la
+//      stessa, che suona una volta), «ripreso» quando un invio riesce, e un comando di
+//      notifica che manca non ferma il giro.
 // Uso: node test_raccoglitore.mjs
 
 import fs from "node:fs";
@@ -31,7 +34,7 @@ const partita = (id, ts, avv) => ({
   players: {},
 });
 const richiesteEA = [];
-let shaPresente = null, rispondi409 = 0;
+let shaPresente = null, rispondi409 = 0, rispondi500 = 0;
 const put = [];
 
 globalThis.fetch = async (url, opz = {}) => {
@@ -56,13 +59,14 @@ globalThis.fetch = async (url, opz = {}) => {
     if ((opz.method || "GET") === "GET") return shaPresente ? risposta({ sha: shaPresente }) : risposta({}, 404);
     const corpo = JSON.parse(opz.body);
     if (rispondi409 > 0) { rispondi409--; return risposta({}, 409); }
+    if (rispondi500 > 0) { rispondi500--; return risposta({}, 500); }
     put.push(corpo);
     return risposta({ content: {} }, 201);
   }
   throw new Error("richiesta inattesa: " + u);
 };
 
-const { giro, avversariDaLeggere, daMandare } = await import("./raccoglitore/raccoglitore.mjs");
+const { giro, avversariDaLeggere, daMandare, decidiAvviso } = await import("./raccoglitore/raccoglitore.mjs");
 
 // ---- 1-3: primo giro, manda ----
 partiteLega = [1, 2, 3, 4, 5, 6, 7].map((i) => partita(100 + i, 1700000000 + i * 1200, String(2000 + i)));
@@ -115,6 +119,60 @@ const secondo = JSON.parse(Buffer.from(put[1].content, "base64").toString("utf8"
 const giaLetti = new Set(mandato.avversari.map((a) => a.clubId));
 ok(secondo.avversari.every((a) => !giaLetti.has(a.clubId)), "un avversario letto da poco non va riletto");
 
+// ---- 7: l'avviso ----
+// Il finto termux-notification scrive gli argomenti ricevuti, uno per riga di file.
+const NOTIFICHE = path.join(CARTELLA, "notifiche.txt");
+const finto = path.join(CARTELLA, "finto-notifica.mjs");
+fs.writeFileSync(finto, `import fs from "node:fs"; fs.appendFileSync(${JSON.stringify(NOTIFICHE)}, JSON.stringify(process.argv.slice(2)) + "\\n");`);
+process.env.LENTONI_NOTIFICA = finto;
+const notifiche = () => fs.existsSync(NOTIFICHE)
+  ? fs.readFileSync(NOTIFICHE, "utf8").split("\n").filter(Boolean).map((r) => JSON.parse(r)) : [];
+const val = (a, k) => a[a.indexOf(k) + 1];
+const stato = () => JSON.parse(fs.readFileSync(path.join(CARTELLA, "stato.json"), "utf8"));
+
+shaPresente = null;
+partiteLega = [partita(109, 1700100000, "2001"), ...partiteLega];
+const putPrima = put.length;
+rispondi500 = 1;
+ok(await giro() === 1, "un invio fallito deve dare 1");
+ok(notifiche().length === 0, "al primo invio fallito non si avvisa");
+ok(stato().fallimenti && stato().fallimenti.quanti === 1, "il primo fallimento va contato");
+
+rispondi500 = 1;
+await giro();
+let n = notifiche();
+ok(n.length === 1, `al secondo fallimento di fila: attesa una notifica, ${n.length}`);
+ok(n.length && val(n[0], "--id") === "lentoni-invio" && n[0].includes("--alert-once"), "notifica: sempre la stessa, suona una volta");
+ok(n.length && /HTTP 500/.test(val(n[0], "--content")) && /2 volte/.test(val(n[0], "--content")), "notifica: errore e conteggio");
+ok(n.every((a) => !a.join(" ").includes(CHIAVE)), "la chiave e' finita in una notifica");
+
+rispondi500 = 1;
+await giro();
+n = notifiche();
+ok(n.length === 2 && /3 volte/.test(val(n[1], "--content")) && val(n[1], "--id") === "lentoni-invio", "terzo fallimento: la stessa notifica aggiornata");
+ok(put.length === putPrima, "un invio fallito non deve risultare mandato");
+
+await giro();
+n = notifiche();
+ok(put.length === putPrima + 1, "dopo i fallimenti deve riprovare con le stesse partite, senza partite nuove");
+ok(n.length === 3 && /ripreso/.test(val(n[2], "--title")) && val(n[2], "--id") === "lentoni-invio", "invio riuscito: la notifica dice ripreso");
+ok(!stato().fallimenti, "dopo un invio riuscito il conteggio va azzerato");
+
+partiteLega = [partita(110, 1700101000, "2001"), ...partiteLega];
+await giro();
+ok(notifiche().length === 3, "un invio riuscito senza fallimenti prima non deve avvisare");
+
+// Il comando di notifica che manca (Termux:API non installato) non ferma niente.
+process.env.LENTONI_NOTIFICA = path.join(CARTELLA, "non-esiste");
+partiteLega = [partita(111, 1700102000, "2001"), ...partiteLega];
+rispondi500 = 2;
+await giro();
+let esito = await giro().catch(() => "eccezione");
+ok(esito === 1, `senza il comando di notifica il giro deve finire normalmente: ${esito}`);
+ok(/avviso non mostrato/.test(registro()), "senza il comando di notifica va scritto nel registro");
+await giro();
+ok(put.length === putPrima + 3, "senza il comando di notifica l'invio deve riprendere lo stesso");
+
 // ---- funzioni pure ----
 const ora = new Date("2026-12-02T12:00:00Z");
 ok(daMandare(["a"], { ultimi_id: ["a"], ultimo_invio: "2026-12-02T07:00:00Z" }, ora).manda === false, "5 ore: non manda");
@@ -124,6 +182,11 @@ const { scelti } = avversariDaLeggere([partita(1, 1, "50")], { avversari: { "50"
 ok(scelti.length === 1, "letto 15 giorni fa: va riletto");
 const r2 = avversariDaLeggere([partita(1, 1, "50")], { avversari: { "50": "2026-11-25T12:00:00Z" } }, ora);
 ok(r2.scelti.length === 0, "letto 7 giorni fa: non va riletto");
+
+const f1 = { dal: "2026-12-02T11:00:00Z", quanti: 3, errore: "HTTP 500" };
+ok(/Riprova da solo/.test(decidiAvviso(f1, false, ora).testo), "dopo un'ora: riprova da solo");
+ok(/premi il tasto/.test(decidiAvviso({ ...f1, dal: "2026-12-02T09:30:00Z" }, false, ora).testo), "dopo due ore e mezza: premi il tasto");
+ok(decidiAvviso({ ...f1, quanti: 1 }, true, ora) === null, "un fallimento solo, mai avvisato: niente ripreso");
 
 fs.rmSync(CARTELLA, { recursive: true, force: true });
 console.log(errori ? `${errori} errori su ${controlli} controlli` : `Il raccoglitore manda quello che il ciclo accetta (${controlli} controlli).`);

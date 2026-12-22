@@ -8,8 +8,10 @@ set -e
 DOVE="$HOME/.lentoni"
 SITO="https://pesix97.github.io/lentoni-dashboard/raccoglitore"
 
-echo "1/5  Node"
+echo "1/5  Node e termux-api (per l'avviso)"
 command -v node >/dev/null 2>&1 || pkg install -y nodejs
+# Il comando termux-notification. Da solo non basta: serve anche l'app Termux:API da F-Droid.
+command -v termux-notification >/dev/null 2>&1 || pkg install -y termux-api
 
 echo "2/5  Il raccoglitore"
 mkdir -p "$DOVE" "$HOME/.termux/boot"
@@ -57,6 +59,8 @@ if [ -f "$DOVE/pid" ]; then kill "$(cat "$DOVE/pid")" 2>/dev/null || true; rm -f
 sh "$HOME/.termux/boot/lentoni.sh"
 sleep 3
 node "$DOVE/raccoglitore.mjs" --stato
+echo "--- avviso ---"
+node "$DOVE/raccoglitore.mjs" --avviso-prova || echo "Manca l'app Termux:API (F-Droid), o non ha il permesso per le notifiche."
 echo "--- avvio ---"; tail -n 3 "$DOVE/avvio.txt"
 echo
 echo "Fatto. Il raccoglitore gira: un giro ogni 20 minuti."

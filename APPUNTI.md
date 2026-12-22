@@ -2056,6 +2056,14 @@ raccoglitore smette di mandare durante una serata non lo dice nessuno. Detto a P
 l'avviso giusto sta nel raccoglitore (notifica Termux quando EA non risponde per più giri), non
 su GitHub. Da fare più avanti, se lo vuole.
 
+**Fatto in parte il 22/12/2026, chiesto da Peppe.** La sera del 21/12 GitHub ha risposto 500
+alle scritture del telefono fra le 22:01 e le 23:02 UTC, senza dichiarare incidenti: due
+partite sono arrivate un'ora dopo, e Peppe se n'è accorto guardando la pagina. Ora il
+raccoglitore mostra una notifica dal secondo invio fallito di fila (README, «Il raccoglitore»,
+«L'avviso»). Resta scoperto il caso del telefono che si ferma: un programma fermo non può
+avvisare, servirebbe un controllo da fuori. Sul telefono va rilanciato `installa.sh` e
+installata l'app Termux:API da F-Droid.
+
 Il battito resta, ma `ultimo_giro`, `interruzioni` e `fonte: irraggiungibile` non indicano più
 un guasto (README, «Il battito»): `battito.py` porta ancora la logica pensata per il ciclo, da
 semplificare se un giorno serve.
