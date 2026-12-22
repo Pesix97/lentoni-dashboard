@@ -2082,7 +2082,8 @@ su GitHub. Da fare più avanti, se lo vuole.
 alle scritture del telefono fra le 22:01 e le 23:02 UTC, senza dichiarare incidenti: due
 partite sono arrivate un'ora dopo, e Peppe se n'è accorto guardando la pagina. Ora il
 raccoglitore mostra una notifica dal secondo invio fallito di fila (README, «Il raccoglitore»,
-«L'avviso»). Resta scoperto il caso del telefono che si ferma: un programma fermo non può
+«Gli avvisi»). Lo stesso giorno, sempre su sua richiesta, la stessa notifica anche quando EA
+non risponde per due giri di fila, con un id suo. Resta scoperto il caso del telefono che si ferma: un programma fermo non può
 avvisare, servirebbe un controllo da fuori. Sul telefono va rilanciato `installa.sh` e
 installata l'app Termux:API da F-Droid.
 

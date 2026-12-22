@@ -8,9 +8,10 @@
 //   4. passa lo sha del file gia' presente, e se GitHub dice 409 riprova una volta;
 //   5. gli avversari: al massimo 5 per giro, mai il nostro club, non riletti prima di 14 giorni;
 //   6. la chiave va solo nell'intestazione verso GitHub, mai verso EA, mai nel registro;
-//   7. l'avviso: niente al primo invio fallito, la notifica dal secondo di fila (sempre la
-//      stessa, che suona una volta), «ripreso» quando un invio riesce, e un comando di
-//      notifica che manca non ferma il giro.
+//   7. gli avvisi, per l'invio a GitHub e per EA: niente al primo giro fallito, la notifica dal
+//      secondo di fila (sempre la stessa, che suona una volta), «ripreso» quando quel passo
+//      riesce, i due guasti con notifiche separate, e un comando di notifica che manca non
+//      ferma il giro.
 // Uso: node test_raccoglitore.mjs
 
 import fs from "node:fs";
@@ -34,7 +35,7 @@ const partita = (id, ts, avv) => ({
   players: {},
 });
 const richiesteEA = [];
-let shaPresente = null, rispondi409 = 0, rispondi500 = 0;
+let shaPresente = null, rispondi409 = 0, rispondi500 = 0, eaGiu = 0;
 const put = [];
 
 globalThis.fetch = async (url, opz = {}) => {
@@ -43,6 +44,7 @@ globalThis.fetch = async (url, opz = {}) => {
   const risposta = (corpo, stato = 200) => ({ ok: stato < 400, status: stato, json: async () => corpo });
   if (u.startsWith("https://proclubs.ea.com/")) {
     richiesteEA.push({ u, h });
+    if (eaGiu > 0 && u.includes("matchType=leagueMatch")) { eaGiu--; return risposta({}, 503); }
     if (u.includes("matchType=leagueMatch")) return risposta(partiteLega);
     if (u.includes("matchType=playoffMatch")) return risposta([partita(900, 1700000000, "777")]);
     if (u.includes("matchType=friendlyMatch")) return risposta([partita(999, 1700000001, "666")]);
@@ -162,6 +164,28 @@ partiteLega = [partita(110, 1700101000, "2001"), ...partiteLega];
 await giro();
 ok(notifiche().length === 3, "un invio riuscito senza fallimenti prima non deve avvisare");
 
+// EA giu': notifica sua, con un id diverso, che non tocca quella dell'invio.
+eaGiu = 1;
+ok(await giro() === 1, "EA giu': il giro deve dare 1");
+ok(notifiche().length === 3, "al primo giro con EA giu' non si avvisa");
+ok(stato().fallimenti_ea && stato().fallimenti_ea.quanti === 1 && !stato().fallimenti, "EA giu' va contato a parte dall'invio");
+eaGiu = 1;
+await giro();
+n = notifiche();
+ok(n.length === 4 && val(n[3], "--id") === "lentoni-ea" && /EA non risponde/.test(val(n[3], "--title")), "secondo giro con EA giu': la notifica di EA");
+ok(n.length === 4 && /HTTP 503/.test(val(n[3], "--content")) && /2 volte/.test(val(n[3], "--content")), "notifica di EA: errore e conteggio");
+const putEA = put.length;
+await giro();
+n = notifiche();
+ok(n.length === 5 && val(n[4], "--id") === "lentoni-ea" && /di nuovo/.test(val(n[4], "--title")), "EA torna: la notifica di EA dice ripreso");
+ok(!stato().fallimenti_ea, "EA torna: il conteggio va azzerato");
+ok(put.length === putEA, "EA torna senza partite nuove: niente invio");
+// EA giu' una volta sola, poi torna: nessuna notifica, ma il conteggio si azzera.
+eaGiu = 1;
+await giro();
+await giro();
+ok(notifiche().length === 5 && !stato().fallimenti_ea, "un solo giro con EA giu': niente avvisi, conteggio azzerato");
+
 // Il comando di notifica che manca (Termux:API non installato) non ferma niente.
 process.env.LENTONI_NOTIFICA = path.join(CARTELLA, "non-esiste");
 partiteLega = [partita(111, 1700102000, "2001"), ...partiteLega];
@@ -184,9 +208,10 @@ const r2 = avversariDaLeggere([partita(1, 1, "50")], { avversari: { "50": "2026-
 ok(r2.scelti.length === 0, "letto 7 giorni fa: non va riletto");
 
 const f1 = { dal: "2026-12-02T11:00:00Z", quanti: 3, errore: "HTTP 500" };
-ok(/Riprova da solo/.test(decidiAvviso(f1, false, ora).testo), "dopo un'ora: riprova da solo");
-ok(/premi il tasto/.test(decidiAvviso({ ...f1, dal: "2026-12-02T09:30:00Z" }, false, ora).testo), "dopo due ore e mezza: premi il tasto");
-ok(decidiAvviso({ ...f1, quanti: 1 }, true, ora) === null, "un fallimento solo, mai avvisato: niente ripreso");
+ok(/Riprova da solo/.test(decidiAvviso("invio", f1, false, ora).testo), "dopo un'ora: riprova da solo");
+ok(/premi il tasto/.test(decidiAvviso("invio", { ...f1, dal: "2026-12-02T09:30:00Z" }, false, ora).testo), "dopo due ore e mezza: premi il tasto");
+ok(/premi il tasto/.test(decidiAvviso("ea", { ...f1, dal: "2026-12-02T09:30:00Z" }, false, ora).testo), "EA giu' da due ore e mezza: premi il tasto");
+ok(decidiAvviso("invio", { ...f1, quanti: 1 }, true, ora) === null, "un fallimento solo, mai avvisato: niente ripreso");
 
 fs.rmSync(CARTELLA, { recursive: true, force: true });
 console.log(errori ? `${errori} errori su ${controlli} controlli` : `Il raccoglitore manda quello che il ciclo accetta (${controlli} controlli).`);

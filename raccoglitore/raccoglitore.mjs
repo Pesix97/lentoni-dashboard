@@ -24,9 +24,10 @@
 //   node raccoglitore.mjs --stato       le ultime righe del registro
 //   node raccoglitore.mjs --avviso-prova  mostra una notifica di prova e la toglie
 //
-// L'avviso: se l'invio a GitHub fallisce AVVISO_DOPO giri di fila, il telefono mostra una
-// notifica (termux-notification, serve l'app Termux:API). Suona una volta sola; i giri falliti
-// dopo la aggiornano in silenzio, e quando un invio riesce diventa «ripreso».
+// Gli avvisi: se EA non risponde, o l'invio a GitHub fallisce, per AVVISO_DOPO giri di fila, il
+// telefono mostra una notifica (termux-notification, serve l'app Termux:API). Una per guasto,
+// ognuna col suo id: suona una volta sola, i giri falliti dopo la aggiornano in silenzio, e
+// quando quel passo torna a riuscire diventa «ripreso».
 //
 // La chiave GitHub («Raccoglitore Lentoni», solo questo repository, Contents in scrittura)
 // sta in ~/.lentoni/token, leggibile solo dal proprietario. Non si stampa mai.
@@ -52,8 +53,20 @@ const AVVERSARI_GIORNI = 14;    // un avversario si rilegge dopo questi giorni
 const AVVERSARI_PER_GIRO = 5;   // EA accetta un club per richiesta: pochi per volta
 const PAUSA_AVVERSARI = 1500;
 const RIGHE_REGISTRO = 500;
-const AVVISO_DOPO = 2;          // giri di fila con l'invio fallito prima di avvisare (40 minuti)
-const AVVISO_ID = "lentoni-invio";
+const AVVISO_DOPO = 2;          // giri di fila falliti prima di avvisare (40 minuti)
+// I due guasti che si avvisano. «chiave» e' dove si conta in stato.json.
+const GUASTI = {
+  invio: {
+    id: "lentoni-invio", chiave: "fallimenti",
+    titolo: "Lentoni: le partite non arrivano a GitHub", cosa: "Invio fallito",
+    ripreso: "Lentoni: invio ripreso", riuscito: "Partite mandate",
+  },
+  ea: {
+    id: "lentoni-ea", chiave: "fallimenti_ea",
+    titolo: "Lentoni: EA non risponde", cosa: "EA non ha risposto",
+    ripreso: "Lentoni: EA risponde di nuovo", riuscito: "EA letto",
+  },
+};
 const ORE_TENUTE_DA_EA = 3;     // 10 partite, una ogni ~19 minuti
 
 const dorme = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -146,24 +159,24 @@ const hhmm = (d) => iso(new Date(d)).slice(11, 16);
 
 // Cosa deve fare la notifica dopo questo giro: niente, mostrarla (o aggiornarla), dire ripreso.
 // Pura, cosi' si prova senza telefono.
-export function decidiAvviso(fallimenti, riuscito, ora = new Date()) {
+export function decidiAvviso(tipo, fallimenti, riuscito, ora = new Date()) {
+  const g = GUASTI[tipo];
   if (riuscito) {
     if (!fallimenti || fallimenti.quanti < AVVISO_DOPO) return null;
     return {
-      azione: "ripreso",
-      titolo: "Lentoni: invio ripreso",
-      testo: `Partite mandate alle ${hhmm(ora)} UTC, dopo ${fallimenti.quanti} giri falliti dalle ${hhmm(fallimenti.dal)} UTC.`,
+      id: g.id, azione: "ripreso", titolo: g.ripreso,
+      testo: `${g.riuscito} alle ${hhmm(ora)} UTC, dopo ${fallimenti.quanti} giri falliti dalle ${hhmm(fallimenti.dal)} UTC.`,
     };
   }
   if (fallimenti.quanti < AVVISO_DOPO) return null;
   const ore = (ora - new Date(fallimenti.dal)) / 3600000;
+  // Il tasto legge da proclubstracker nel browser: serve anche quando EA respinge solo il telefono.
   const rischio = ore >= ORE_TENUTE_DA_EA - 1
     ? ` EA tiene le partite circa ${ORE_TENUTE_DA_EA} ore: premi il tasto.`
     : " Riprova da solo ogni 20 minuti.";
   return {
-    azione: "mostra",
-    titolo: "Lentoni: le partite non arrivano a GitHub",
-    testo: `Invio fallito ${fallimenti.quanti} volte dalle ${hhmm(fallimenti.dal)} UTC (${fallimenti.errore}).${rischio}`,
+    id: g.id, azione: "mostra", titolo: g.titolo,
+    testo: `${g.cosa} ${fallimenti.quanti} volte dalle ${hhmm(fallimenti.dal)} UTC (${fallimenti.errore}).${rischio}`,
   };
 }
 
@@ -171,7 +184,7 @@ export function decidiAvviso(fallimenti, riuscito, ora = new Date()) {
 // termux-notification resta appeso: per questo il limite di tempo. Mai un errore che fermi il giro.
 export function notifica(avviso) {
   const cmd = process.env.LENTONI_NOTIFICA || "termux-notification";
-  const arg = ["--id", AVVISO_ID, "--title", avviso.titolo, "--content", avviso.testo, "--alert-once"];
+  const arg = ["--id", avviso.id, "--title", avviso.titolo, "--content", avviso.testo, "--alert-once"];
   if (avviso.azione === "mostra") arg.push("--priority", "high");
   // Un .mjs al posto del comando: e' il finto termux-notification delle prove.
   const [prog, tutti] = cmd.endsWith(".mjs") ? [process.execPath, [cmd, ...arg]] : [cmd, arg];
@@ -183,13 +196,14 @@ export function notifica(avviso) {
   });
 }
 
-async function aggiornaAvviso(stato, riuscito, errore) {
-  const prima = stato.fallimenti;
-  if (riuscito) delete stato.fallimenti;
-  else stato.fallimenti = {
+async function aggiornaAvviso(stato, tipo, riuscito, errore) {
+  const k = GUASTI[tipo].chiave;
+  const prima = stato[k];
+  if (riuscito) delete stato[k];
+  else stato[k] = {
     dal: (prima && prima.dal) || iso(), quanti: ((prima && prima.quanti) || 0) + 1, errore,
   };
-  const avviso = decidiAvviso(riuscito ? prima : stato.fallimenti, riuscito);
+  const avviso = decidiAvviso(tipo, riuscito ? prima : stato[k], riuscito);
   if (avviso) await notifica(avviso);
 }
 
@@ -253,7 +267,14 @@ export async function giro(prova = false) {
   const stato = leggiStato();
   let dati;
   try { dati = await raccogli(); }
-  catch (e) { registra(`EA non ha risposto: ${e.message}`); return 1; }
+  catch (e) {
+    registra(`EA non ha risposto: ${e.message}`);
+    if (!prova) {
+      await aggiornaAvviso(stato, "ea", false, e.codice ? `HTTP ${e.codice}` : e.message);
+      scriviStato(stato);
+    }
+    return 1;
+  }
   const ids = [...dati.matches.league, ...dati.matches.playoff].map((m) => String(m.matchId)).sort();
   const { nuove, manda } = daMandare(ids, stato);
   if (prova) {
@@ -265,6 +286,7 @@ export async function giro(prova = false) {
     console.log(`partite nuove rispetto all'ultimo invio: ${nuove}; ${manda ? "manderebbe" : "non manderebbe"} il file`);
     return 0;
   }
+  if (stato.fallimenti_ea) { await aggiornaAvviso(stato, "ea", true); scriviStato(stato); }
   if (!manda) { registra(`niente di nuovo (${riassunto(dati)})`); return 0; }
   await aggiungiAvversari(dati, stato);
   try { await invia(dati, chiave()); }
@@ -272,11 +294,11 @@ export async function giro(prova = false) {
     registra(`invio non riuscito: ${e.message}` + ([401, 403].includes(e.codice) ? " (controlla la chiave)" : ""));
     // Solo il conteggio dei fallimenti: ultimi_id resta quello dell'ultimo invio riuscito,
     // cosi' il giro dopo riprova con le stesse partite.
-    await aggiornaAvviso(stato, false, e.codice ? `HTTP ${e.codice}` : e.message);
+    await aggiornaAvviso(stato, "invio", false, e.codice ? `HTTP ${e.codice}` : e.message);
     scriviStato(stato);
     return 1;
   }
-  await aggiornaAvviso(stato, true);
+  await aggiornaAvviso(stato, "invio", true);
   stato.avversari = stato.avversari || {};
   for (const a of dati.avversari) stato.avversari[a.clubId] = a.letto_il;
   stato.ultimi_id = ids;
@@ -290,7 +312,7 @@ async function main(modo = "--una-volta") {
   if (modo === "--prova") return giro(true);
   if (modo === "--una-volta") return giro();
   if (modo === "--avviso-prova") {
-    const ok = await notifica({ azione: "mostra", titolo: "Lentoni: prova avviso", testo: "Se leggi questo, l'avviso funziona." });
+    const ok = await notifica({ id: "lentoni-prova", azione: "mostra", titolo: "Lentoni: prova avviso", testo: "Se leggi questo, l'avviso funziona." });
     console.log(ok ? "notifica mandata: deve comparire sul telefono" : "notifica NON mandata: vedi il registro");
     return ok ? 0 : 1;
   }
@@ -300,7 +322,10 @@ async function main(modo = "--una-volta") {
     console.log(`adesso: ${iso().slice(11, 16)} UTC`);
     console.log(fs.existsSync(f) ? coda(f, 15) : "registro vuoto");
     const st = leggiStato();
-    if (st.fallimenti) console.log(`INVIO IN ERRORE: ${st.fallimenti.quanti} giri di fila dalle ${hhmm(st.fallimenti.dal)} UTC (${st.fallimenti.errore})`);
+    for (const [nome, k] of [["INVIO", "fallimenti"], ["EA", "fallimenti_ea"]]) {
+      const g = st[k];
+      if (g) console.log(`${nome} IN ERRORE: ${g.quanti} giri di fila dalle ${hhmm(g.dal)} UTC (${g.errore})`);
+    }
     if (fs.existsSync(a)) console.log("--- avvio ---\n" + coda(a, 4));
     return 0;
   }

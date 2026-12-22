@@ -157,8 +157,9 @@ PC con `-w "%{http_code}"`: 403 è un rifiuto, un timeout o un 5xx è un guasto 
 **Tolto il 09/12/2026**, insieme a `allarme.py` e `sentinella.yml`, spenti dal 02/12: i
 paragrafi che seguono descrivono com'era e perché. Con il raccoglitore l'avviso utile è un
 altro — il telefono che smette di mandare dati durante una serata — e va dato dal
-telefono stesso, non da GitHub. Oggi c'è per metà: il raccoglitore avvisa quando l'invio a
-GitHub fallisce (vedi «Il raccoglitore», «L'avviso»), non quando il telefono stesso si ferma.
+telefono stesso, non da GitHub. Oggi c'è per metà: il raccoglitore avvisa quando EA non
+risponde o l'invio a GitHub fallisce (vedi «Il raccoglitore», «Gli avvisi»), non quando il
+telefono stesso si ferma.
 
 **L'avviso parte da GitHub, non da fuori (27/11/2026).** Quel guasto il battito lo segnava
 giusto, ma per un giorno e mezzo non è arrivato nessun avviso: Peppe se n'è accorto da solo.
@@ -364,29 +365,33 @@ Sul telefono: `node ~/.lentoni/raccoglitore.mjs --stato` mostra le ultime righe 
 Su Samsung Termux e Termux:Boot vanno messe con batteria «Senza restrizioni», altrimenti il
 sistema le addormenta.
 
-**L'avviso.** Se l'invio a GitHub fallisce per due giri di fila (circa 40 minuti), il
-telefono mostra una notifica: quante volte, da che ora, con quale errore. È sempre la stessa
-notifica (`--id lentoni-invio`): suona la prima volta, poi i giri falliti la aggiornano in
-silenzio, e quando un invio riesce diventa «invio ripreso». Dopo due ore di fallimenti il testo
-dice di premere il tasto, perché EA tiene 10 partite, cioè circa tre ore di gioco. Un giro
-fallito non tocca le partite già mandate, quindi il giro dopo riprova con le stesse.
+**Gli avvisi.** Se EA non risponde, o l'invio a GitHub fallisce, per due giri di fila (circa
+40 minuti), il telefono mostra una notifica: quante volte, da che ora, con quale errore. Ogni
+guasto ha la sua notifica (`--id lentoni-ea`, `--id lentoni-invio`): suona la prima volta, poi
+i giri falliti la aggiornano in silenzio, e quando quel passo torna a riuscire diventa «EA
+risponde di nuovo» o «invio ripreso». Dopo due ore di fallimenti il testo dice di premere il
+tasto, perché EA tiene 10 partite, cioè circa tre ore di gioco. Il tasto legge da
+proclubstracker nel browser, quindi serve anche quando EA respinge solo il telefono; se EA è
+giù per tutti, non serve nemmeno lui. Un giro fallito non tocca le partite già mandate, quindi
+il giro dopo riprova con le stesse.
 
 | Caso | Avviso |
 | --- | --- |
-| GitHub rifiuta l'invio (500, 401, rete) per 2 giri di fila | sì |
-| EA non risponde | no: si vede solo nel registro |
+| EA non risponde (403, 5xx, rete) per 2 giri di fila | sì, «EA non risponde» |
+| GitHub rifiuta l'invio (500, 401, rete) per 2 giri di fila | sì, «le partite non arrivano a GitHub» |
 | il raccoglitore o Termux si fermano | no: un programma fermo non può avvisare |
 
 Usa `termux-notification`: servono il pacchetto `termux-api` (lo mette `installa.sh`) e l'app
 **Termux:API** da F-Droid, con il permesso per le notifiche. Se manca, il giro va avanti e il
 registro scrive «avviso non mostrato». `--avviso-prova` mostra una notifica di prova, e
-`--stato` scrive «INVIO IN ERRORE» finché i fallimenti non smettono.
+`--stato` scrive «EA IN ERRORE» o «INVIO IN ERRORE» finché i fallimenti non smettono.
 
 `node test_raccoglitore.mjs` lo prova con EA e GitHub finti: il file mandato passa
 `tasto.py` (il controllo vero del ciclo), parte solo con partite nuove, non chiede
 amichevoli, passa lo sha del file presente e riprova dopo un 409, legge pochi avversari e
-non due volte, la chiave non va mai a EA né nel registro, e l'avviso parte dal secondo invio
-fallito, si aggiorna, dice «ripreso» e non ferma il giro se la notifica non si può mostrare.
+non due volte, la chiave non va mai a EA né nel registro, e gli avvisi (EA e invio, separati)
+partono dal secondo giro fallito, si aggiornano, dicono «ripreso» e non fermano il giro se la
+notifica non si può mostrare.
 
 ### Il tasto
 
@@ -619,7 +624,7 @@ riuscito per coprire una finestra ampia, anche quando GitHub ne salta tre di fil
 | `test_traguardi.js` | 5 controlli sui traguardi: gli eroi sono esattamente chi è stato in campo in tutte le partite del traguardo, la decisiva è quella a cui i contatori di EA danno la promozione, nei Record ci sono tutti gli eroi e il risultato della decisiva, e il traguardo non compare da nessun'altra parte (la festa in Home è stata tolta l'08/11/2026). Nato il 07/11/2026. |
 | `test_avversari.js` | 3 controlli sul **livello degli avversari**: le fasce del riquadro e i conteggi «più forti / più deboli» di ogni giocatore rifatti dai dati grezzi, con le due squadre confrontate nello stesso istante; e la prova che sugli stessi dati la regola vecchia (il nostro skill rating di oggi) darebbe fasce diverse. Nato l'11/11/2026, vedi «Il livello degli avversari». |
 | `test_telefono.js` | 28 controlli sulla **vista da telefono** di Giocatori, Carriera, Partite, Serate, Avversari, Indice di Forza, Vittorie e sconfitte, Scheda osservatore, Dati squadra (la parte che era Riepilogo) e Formazione: per ognuna delle 16 statistiche del pannello, il numero grande di ogni giocatore contro `DATA.roster` (e il totale di carriera contro `DATA.carriera`), l'ordine, il pulsante che dice la scelta, l'inversione al secondo tocco, le nove tessere della riga aperta, il tocco che apre e chiude e «Apri scheda completa» che apre la scheda giusta; in Partite ogni riga (esito, avversario, risultato, tipo) e ogni intestazione di serata (le partite sotto e il saldo) contro `DATA.matches` e `DATA.serate`, anche con il filtro per tipo, il segno «per ritiro» su tutte e sole le partite finite così (colonne e telefono), e le pagelle della partita aperta contro `DATA.matchPlayers`; in Serate, per ogni serata di ogni mese del calendario, i riquadri (partite, saldo, gol), le righe delle partite, il tasto «mostra tutte» oltre la quinta e i giocatori (presenze, media, gol, assist, stelle) rifatti dalle pagelle. Se i dati non hanno una serata con due tipi di partita il test ne crea una, perché un saldo contato sul tipo sbagliato non resti senza prova. Il CSS non lo vede: va guardato a 375px in un Chromium vero. In Avversari, contro `DATA.matches` raggruppate da capo: le prime 20 per recenza, ogni riga dei 297 avversari, l'ordine, la ricerca anche fra le righe nascoste e le fasce di livello. Nell'Indice di Forza ogni riga da telefono contro le colonne della stessa riga (che `test_indice.js` rifà dai dati grezzi), il reparto scelto, i conti sui pulsanti e il pulsante della tecnica. Per le ultime quattro voci vedi «Le ultime voci di Altro sul telefono». Nato il 18/11/2026, vedi «Giocatori sul telefono», «Partite sul telefono», «Serate sul telefono», «Avversari sul telefono» e «Indice di Forza sul telefono». |
-| `test_raccoglitore.mjs` | 66 controlli sul **raccoglitore** del telefono, con EA, GitHub e notifica finti: il file mandato passa `tasto.py`, parte solo con partite nuove (o ogni 6 ore), non chiede amichevoli, chiede 10 partite e non 5, passa lo sha e riprova dopo un 409, legge al massimo 5 avversari e solo quando manda, User-Agent onesto, la chiave mai a EA né nel registro né nella notifica; l'avviso (niente al primo 500, la notifica dal secondo, la stessa aggiornata, «ripreso», un comando di notifica che manca non ferma il giro). Nato il 02/12/2026, vedi «Il raccoglitore». |
+| `test_raccoglitore.mjs` | 76 controlli sul **raccoglitore** del telefono, con EA, GitHub e notifica finti: il file mandato passa `tasto.py`, parte solo con partite nuove (o ogni 6 ore), non chiede amichevoli, chiede 10 partite e non 5, passa lo sha e riprova dopo un 409, legge al massimo 5 avversari e solo quando manda, User-Agent onesto, la chiave mai a EA né nel registro né nella notifica; gli avvisi per l'invio e per EA (niente al primo giro fallito, la notifica dal secondo, la stessa aggiornata, «ripreso», le due notifiche separate, un comando di notifica che manca non ferma il giro). Nato il 02/12/2026, vedi «Il raccoglitore». |
 | `test_squadra.js` | 10 controlli su **Dati squadra**: per ognuno dei tre filtri (tutte, ultimo mese, ultime 10) ogni tessera della scheda e ogni riga di «Noi contro loro» rifatte sommando `DATA.matches` e `DATA.matchPlayers`, con il numero di partite che hanno i dati dell'avversario; che i filtri contino partite diverse; la carriera della squadra di ogni titolo rifatta dalle partite **della pagina di quel titolo** (index.html e `archivio/*.html`), non dai numeri che Python mette in `DATA.carriera.squadra`; il vecchio indirizzo `#riepilogo` che porta alla pagina nuova. Nato il 01/12/2026, vedi «Dati squadra». |
 | `test_grafici.js` | 9 controlli sui **grafici con le voci da scegliere** (Andamento, Due voci a confronto, Squadra nel tempo): le medie rifatte da `DATA.matches`, `DATA.matchPlayers` e `DATA.serate` con formule scritte nel test, senza funzioni della pagina, contro le tabelle «Vedi i numeri» che la pagina stampa. Tutti i casi: ogni voce × ogni finestra (10, 20, tutto) × ogni giocatore che si può scegliere × ogni serata, con la media della squadra accanto; ogni coppia del confronto con chi c'è, chi no e la mediana; ogni voce della squadra, noi e loro. Se nessuno manca dalle ultime 10 serate il test toglie un giocatore da quelle serate, perché la regola che lo esclude abbia un caso su cui sbagliare. Ci mette circa un minuto. Nato il 10/12/2026, vedi «Grafici con le voci da scegliere». |
 | `raw/club_search.json` | Fotografia del club presa a mano, usata per stemma e regione. **Non** per la piattaforma. |
