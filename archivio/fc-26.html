@@ -2,7 +2,7 @@
 <html lang="it">
 <head>
 <meta charset="UTF-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-Mh46P6mNpKqpV9EL5Xy7UU3gmJ7tj51ya10FkCzQGQQ=' 'sha256-32DKSQUXMA0f8YuhXxW+Vr40zzhNdYjNTXC1WrzDcTQ='; style-src 'unsafe-inline'; img-src 'self' data: blob:; font-src data:; manifest-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-Mh46P6mNpKqpV9EL5Xy7UU3gmJ7tj51ya10FkCzQGQQ=' 'sha256-mqFZqs0coFK2FurZkJj44LuOiYO5dbw/6DjY/LusUFk='; style-src 'unsafe-inline'; img-src 'self' data: blob:; font-src data:; manifest-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Lentoni — Club Dashboard</title>
@@ -8492,7 +8492,21 @@ const WRAPPED_MIN_MESE = 20;
 const WRAPPED_MESI = ["gennaio", "febbraio", "marzo", "aprile", "maggio", "giugno", "luglio",
   "agosto", "settembre", "ottobre", "novembre", "dicembre"];
 
-const WRAPPED_PARTITE = (DATA.matches || []).slice()
+// I Wrapped raccontano l'anno: si fermano alla serata del 31 dicembre 2026 (scelta di Peppe,
+// 22/12/2026). Il taglio e' alle 06:00 del 1° gennaio, ora italiana, cioe' le 05:00 UTC: la
+// stessa regola delle serate (una sessione che comincia prima delle 06:00 appartiene alla sera
+// prima), cosi' la serata di Capodanno conta tutta anche se finisce dopo mezzanotte.
+const WRAPPED_FINE = "2027-01-01T05:00:00Z";
+const wPrimaDellaFine = m => Date.parse(m.played_at) < Date.parse(WRAPPED_FINE);
+// Chiuso = in archivio c'e' almeno una partita dopo il taglio. Da quel momento i totali di EA
+// (DATA.roster, DATA.latest) contengono anche partite del 2027 e non si possono riportare al
+// 31/12: i totali si contano allora dalle partite in archivio fino al taglio, e la pagina lo
+// scrive («La stagione fino al 31 dicembre»). Prima del taglio restano quelli di EA, uguali
+// al resto della dashboard.
+const WRAPPED_CHIUSO = (DATA.matches || []).some(m => !wPrimaDellaFine(m));
+const WRAPPED_DICITURA = "La stagione fino al 31 dicembre";
+
+const WRAPPED_PARTITE = (DATA.matches || []).filter(wPrimaDellaFine)
   .sort((a, b) => a.played_at < b.played_at ? -1 : a.played_at > b.played_at ? 1 : 0);
 const wRighe = m => (DATA.matchPlayers || {})[m.match_id] || [];
 const wNum = v => Number(v) || 0;
@@ -8525,17 +8539,27 @@ const WRAPPED_ROSA = (function(){
   Object.values(out).forEach(s => {
     const R = s.righe, c = carriera[s.nome];
     s.pgArchivio = R.length;
-    s.pg = wNum(c.games_played);
-    s.vittoriePct = Math.round(wNum(c.win_rate));
-    s.gol = wNum(c.goals);
-    s.assist = wNum(c.assists);
-    s.mom = wNum(c.man_of_the_match);
-    s.rossi = wNum(c.red_cards);
-    s.voto = wNum(c.rating_ave);
+    if(WRAPPED_CHIUSO){
+      const somma = k => R.reduce((t, p) => t + wNum(p[k]), 0);
+      s.pg = R.length;
+      s.vittoriePct = wPct(s.partite.filter(m => m.win).length, R.length);
+      s.gol = somma("goals"); s.assist = somma("assists"); s.mom = somma("mom"); s.rossi = somma("red_cards");
+      s.voto = R.length ? somma("rating") / R.length : 0;
+    } else {
+      s.pg = wNum(c.games_played);
+      s.vittoriePct = Math.round(wNum(c.win_rate));
+      s.gol = wNum(c.goals);
+      s.assist = wNum(c.assists);
+      s.mom = wNum(c.man_of_the_match);
+      s.rossi = wNum(c.red_cards);
+      s.voto = wNum(c.rating_ave);
+    }
     s.secondi = R.reduce((t, p) => t + wNum(p.seconds_played), 0);
     s.notte = s.partite.filter(m => wOra(m.played_at) < 6).length;
   });
-  return Object.values(out).filter(s => s.pgArchivio > 0);
+  // Da chiuso, chi ha un wrapped lo decidono le partite fino al 31/12: chi raggiunge la soglia
+  // a gennaio non ha un anno da raccontare.
+  return Object.values(out).filter(s => s.pgArchivio > 0 && (!WRAPPED_CHIUSO || s.pgArchivio >= LEADERBOARD_MIN_GAMES));
 })();
 
 // Posizione in classifica nella rosa (1 = il primo), a parita' stessa posizione.
@@ -8583,7 +8607,8 @@ function wrappedGiocatore(nome){
   schermate.push({ chiave: "copertina", tema: 0, sopra: `Lentoni Wrapped · ${WRAPPED_TITOLO}`,
     grande: nome, unita: etichettaRuolo,
     frase: nome === CAPITANO ? "La stagione del capitano. Senza filtri, o quasi."
-                             : "La tua stagione al Lentoni. Senza filtri, o quasi." });
+                             : "La tua stagione al Lentoni. Senza filtri, o quasi.",
+    nota: WRAPPED_CHIUSO ? WRAPPED_DICITURA + "." : "" });
 
   // Presenze
   const pPres = wPosto("pg", nome), ore = wOre(s.secondi);
@@ -8690,7 +8715,8 @@ function wrappedGiocatore(nome){
   if(s.rossi >= 5) segni.push("Fumantino");
   if(top3Pres) segni.push("Stakanovista");
   if(s.mom >= 20) segni.push("Uomo partita");
-  if(mioPct >= wPct(wNum((DATA.latest || {}).wins), wNum((DATA.latest || {}).games_played)) + 5) segni.push("Portafortuna");
+  const sq = WRAPPED_CHIUSO ? { wins: WRAPPED_PARTITE.filter(m => m.win).length, games_played: WRAPPED_PARTITE.length } : (DATA.latest || {});
+  if(mioPct >= wPct(wNum(sq.wins), wNum(sq.games_played)) + 5) segni.push("Portafortuna");
   const tipo = gpp >= 0.5 && app >= 0.5 ? ["Il Fuoriclasse", "Fai tutto tu: segni, fai segnare, e probabilmente porti anche le bibite."]
     : gpp >= 0.5 ? ["Il Bomber", "Vedi la porta anche bendato. Il resto del campo è un dettaglio."]
     : app >= 0.4 ? ["Il Regista", "Gli altri segnano, tu firmi. Il merito è tuo, ma lo sai solo tu (e adesso tutti)."]
@@ -8712,7 +8738,11 @@ function wrappedSquadra(){
   if(!P.length) return [];
   // Partite, bilancio e gol sono quelli della Home (DATA.latest, i contatori di EA gia'
   // corretti per il fuori stagione), non la somma dell'archivio: stessa ragione dei giocatori.
-  const L = DATA.latest || {};
+  const L = WRAPPED_CHIUSO ? {
+    games_played: P.length, wins: P.filter(m => m.win).length, ties: P.filter(m => m.tie).length,
+    losses: P.filter(m => m.loss).length,
+    goals: P.reduce((t, m) => t + wNum(m.goals_for), 0), goals_against: P.reduce((t, m) => t + wNum(m.goals_against), 0),
+  } : (DATA.latest || {});
   const N = wNum(L.games_played), V = wNum(L.wins), Pa = wNum(L.ties), S = wNum(L.losses);
   const gf = wNum(L.goals), gs = wNum(L.goals_against);
   const ids = new Set(P.map(m => m.match_id));
@@ -8722,7 +8752,8 @@ function wrappedSquadra(){
   const schermate = [];
 
   schermate.push({ chiave: "sq_copertina", tema: 0, sopra: `Lentoni Wrapped · ${WRAPPED_TITOLO}`, grande: "Lentoni", unita: "la stagione della squadra",
-    frase: "Mettetevi comodi: è stata lunga, rumorosa e piena di gol. Da tutte e due le parti." });
+    frase: "Mettetevi comodi: è stata lunga, rumorosa e piena di gol. Da tutte e due le parti.",
+    nota: WRAPPED_CHIUSO ? WRAPPED_DICITURA + "." : "" });
 
   schermate.push({ chiave: "sq_partite", tema: 1, sopra: "Quest'anno avete giocato", grande: String(N), unita: "partite",
     frase: `In ${serate.length} serate. Le vostre famiglie ne sono consapevoli e hanno smesso di chiedere.`,
@@ -8870,7 +8901,7 @@ const WRAPPED_GIOCATORI = WRAPPED_ROSA.slice().sort((a, b) => b.pg - a.pg || (a.
       <div class="wr-banner-testa">
         <div class="wr-banner-tit">
           <div class="wr-marchio"><span class="wr-logo">Lentoni Wrapped</span><span class="wr-badge">${WRAPPED_TITOLO}</span></div>
-          <p class="wr-motto">La stagione, a schermate.</p>
+          <p class="wr-motto">${WRAPPED_CHIUSO ? WRAPPED_DICITURA + ", a schermate." : "La stagione, a schermate."}</p>
         </div>
         <button type="button" class="wr-btn-squadra"><span class="wr-play" aria-hidden="true"></span>Wrapped di squadra</button>
       </div>

@@ -630,7 +630,7 @@ riuscito per coprire una finestra ampia, anche quando GitHub ne salta tre di fil
 | `test_raccoglitore.mjs` | 76 controlli sul **raccoglitore** del telefono, con EA, GitHub e notifica finti: il file mandato passa `tasto.py`, parte solo con partite nuove (o ogni 6 ore), non chiede amichevoli, chiede 10 partite e non 5, passa lo sha e riprova dopo un 409, legge al massimo 5 avversari e solo quando manda, User-Agent onesto, la chiave mai a EA né nel registro né nella notifica; gli avvisi per l'invio e per EA (niente al primo giro fallito, la notifica dal secondo, la stessa aggiornata, «ripreso», le due notifiche separate, un comando di notifica che manca non ferma il giro). Nato il 02/12/2026, vedi «Il raccoglitore». |
 | `test_squadra.js` | 10 controlli su **Dati squadra**: per ognuno dei tre filtri (tutte, ultimo mese, ultime 10) ogni tessera della scheda e ogni riga di «Noi contro loro» rifatte sommando `DATA.matches` e `DATA.matchPlayers`, con il numero di partite che hanno i dati dell'avversario; che i filtri contino partite diverse; la carriera della squadra di ogni titolo rifatta dalle partite **della pagina di quel titolo** (index.html e `archivio/*.html`), non dai numeri che Python mette in `DATA.carriera.squadra`; il vecchio indirizzo `#riepilogo` che porta alla pagina nuova. Nato il 01/12/2026, vedi «Dati squadra». |
 | `test_grafici.js` | 9 controlli sui **grafici con le voci da scegliere** (Andamento, Due voci a confronto, Squadra nel tempo): le medie rifatte da `DATA.matches`, `DATA.matchPlayers` e `DATA.serate` con formule scritte nel test, senza funzioni della pagina, contro le tabelle «Vedi i numeri» che la pagina stampa. Tutti i casi: ogni voce × ogni finestra (10, 20, tutto) × ogni giocatore che si può scegliere × ogni serata, con la media della squadra accanto; ogni coppia del confronto con chi c'è, chi no e la mediana; ogni voce della squadra, noi e loro. Se nessuno manca dalle ultime 10 serate il test toglie un giocatore da quelle serate, perché la regola che lo esclude abbia un caso su cui sbagliare. Ci mette circa un minuto. Nato il 10/12/2026, vedi «Grafici con le voci da scegliere». |
-| `test_wrapped.js` | Controlli sui **Wrapped** rifatti da zero, come `test_indice.js`: chi ha un wrapped (la rosa, nessun altro), e per ognuno di loro e per la squadra ogni numero stampato nelle schermate (presenze, ore, gol, assist, posizioni in rosa, voto, partita della vita, coppia fissa e portafortuna, partite dopo mezzanotte, serie, mesi, goleada e batosta, numeri uno), contro conti fatti dal test su `DATA.matches` e `DATA.matchPlayers`. Nato il 22/12/2026, vedi «Wrapped». |
+| `test_wrapped.js` | Controlli sui **Wrapped** rifatti da zero, come `test_indice.js`: chi ha un wrapped (la rosa, nessun altro), e per ognuno di loro e per la squadra ogni numero stampato nelle schermate (presenze, ore, gol, assist, posizioni in rosa, voto, partita della vita, coppia fissa e portafortuna, partite dopo mezzanotte, serie, mesi, goleada e batosta, numeri uno), contro conti fatti dal test su `DATA.roster`, `DATA.latest`, `DATA.matches` e `DATA.matchPlayers`, e la squadra contro le schede della Home. Gira due volte: sulla pagina vera e su una simulata a gennaio, con partite dopo il taglio del 31/12. Nato il 22/12/2026, vedi «Wrapped». |
 | `raw/club_search.json` | Fotografia del club presa a mano, usata per stemma e regione. **Non** per la piattaforma. |
 
 ---
@@ -1756,7 +1756,8 @@ Le scelte, di Peppe:
 - **un wrapped per chi è in rosa**, cioè chi ha almeno le partite minime del titolo
   (`MIN_GAMES_PER_TITOLO`): la stessa soglia del resto della pagina, già applicata a
   `DATA.roster`;
-- **resta finché non lo si toglie**: nessuna data di scadenza;
+- **resta finché non lo si toglie**, ma **racconta l'anno**: si aggiorna a ogni giro fino alla
+  serata del 31 dicembre 2026, poi si ferma (vedi sotto, «Il taglio del 31 dicembre»);
 - **numeri arrotondati**: interi, e voti e medie con un decimale. Deve essere una cosa da
   godersi, i numeri servono a scrivere il giudizio.
 
@@ -1771,6 +1772,28 @@ viene invece dalle **partite in archivio** (`DATA.matches`, `DATA.matchPlayers`)
 dal generatore, e le percentuali di quelle voci usano le partite in archivio come
 denominatore. `test_wrapped.js` confronta anche il wrapped di squadra con quello che le
 schede della Home stampano.
+
+### Il taglio del 31 dicembre
+
+Contano le partite giocate prima delle **06:00 del 1° gennaio 2027, ora italiana**
+(`WRAPPED_FINE`, in UTC le 05:00): la stessa regola delle serate, per cui una sessione che
+comincia prima delle 06:00 appartiene alla sera prima. La serata di Capodanno conta tutta.
+
+Il taglio si scontra con la regola dei totali uguali alla dashboard, e la vince lui. I totali
+di EA (`DATA.roster`, `DATA.latest`) sono un numero solo, che da gennaio contiene anche le
+partite nuove e non si può riportare al 31/12. Quindi:
+
+- **finché non c'è nessuna partita dopo il taglio**, i totali sono quelli di EA, uguali a
+  Giocatori e alla Home;
+- **dalla prima partita dopo il taglio** (`WRAPPED_CHIUSO`), si contano dalle partite in
+  archivio fino al taglio, e il banner e le copertine lo scrivono: «La stagione fino al 31
+  dicembre». Da lì possono differire di qualche partita dalla carriera di EA. Scelta di
+  Peppe del 22/12/2026, sapendolo. Anche chi ha un wrapped lo decidono allora le partite fino
+  al 31/12: chi arriva alla soglia a gennaio non ha un anno da raccontare.
+
+`test_wrapped.js` prova tutti e due i casi: la pagina vera e la stessa pagina simulata a
+gennaio, con tre partite dopo il taglio, i totali di EA cresciuti e un giocatore che arriva
+alla soglia solo a gennaio.
 
 Le regole, quelle che `test_wrapped.js` rifà per conto suo:
 

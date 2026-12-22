@@ -35,15 +35,26 @@ function verifica(descrizione, errori) {
   falliti++;
 }
 
+// I Wrapped si fermano alla serata del 31/12/2026: il taglio e' alle 06:00 del 1° gennaio, ora
+// italiana (05:00 UTC). Finche' non c'e' nessuna partita dopo, i totali sono quelli di EA, come
+// nel resto della pagina; dopo, si contano dalle partite in archivio fino al taglio.
+const TAGLIO = Date.parse("2027-01-01T05:00:00Z");
+const DICITURA = "La stagione fino al 31 dicembre";
+
+const HTML_VERO = fs.readFileSync(file, "utf-8");
+const iniDati = HTML_VERO.indexOf("const DATA = ") + "const DATA = ".length;
+const fineDati = iniDati + HTML_VERO.slice(iniDati).search(/;\r?\n/);
+
+function controlla(html) { return new Promise(chiudi => {
 // ---- I dati grezzi ----
-const html = fs.readFileSync(file, "utf-8");
-const ini = html.indexOf("const DATA = ") + "const DATA = ".length;
-const DATA = JSON.parse(html.slice(ini, ini + html.slice(ini).search(/;\r?\n/)));
+const DATA = JSON.parse(html.slice(iniDati, iniDati + html.slice(iniDati).search(/;\r?\n/)));
 const MIN = Number((html.match(/const LEADERBOARD_MIN_GAMES = (\d+);/) || [])[1]);
 if (DATA.titolo !== "FC 27") { console.log(`  (pagina di ${DATA.titolo}: i Wrapped sono solo di FC 27, controllo che non ci siano)`); }
+const CHIUSO = (DATA.matches || []).some(m => Date.parse(m.played_at) >= TAGLIO);
 
 // ---- I conti, rifatti ----
-const partite = [...(DATA.matches || [])].sort((a, b) => Date.parse(a.played_at) - Date.parse(b.played_at));
+const partite = [...(DATA.matches || [])].filter(m => Date.parse(m.played_at) < TAGLIO)
+  .sort((a, b) => Date.parse(a.played_at) - Date.parse(b.played_at));
 const righeDi = m => (DATA.matchPlayers || {})[m.match_id] || [];
 const n0 = v => Number(v) || 0;
 const pct = (a, b) => b ? Math.round(100 * a / b) : 0;
@@ -57,12 +68,17 @@ const inRosa = (DATA.roster || []).filter(r => r.games_played >= MIN).map(r => r
 const G = {};
 for (const nome of inRosa) G[nome] = { nome, M: [], R: [] };
 for (const m of partite) for (const r of righeDi(m)) if (G[r.player_name]) { G[r.player_name].M.push(m); G[r.player_name].R.push(r); }
-const tutti = Object.values(G).filter(g => g.R.length);
+const tutti = Object.values(G).filter(g => g.R.length && (!CHIUSO || g.R.length >= MIN));
 for (const g of tutti) {
   const c = DATA.roster.find(r => r.player_name === g.nome);
-  Object.assign(g, {
+  const somma = k => g.R.reduce((t, r) => t + n0(r[k]), 0);
+  Object.assign(g, CHIUSO ? {
+    pg: g.R.length, vittPct: pct(g.M.filter(m => m.win).length, g.R.length), gol: somma("goals"), assist: somma("assists"),
+    mom: somma("mom"), rossi: somma("red_cards"), voto: somma("rating") / g.R.length,
+  } : {
     pg: n0(c.games_played), vittPct: Math.round(n0(c.win_rate)), gol: n0(c.goals), assist: n0(c.assists),
     mom: n0(c.man_of_the_match), rossi: n0(c.red_cards), voto: n0(c.rating_ave),
+  }, {
     pgA: g.R.length, secondi: g.R.reduce((t, r) => t + n0(r.seconds_played), 0),
     notte: g.M.filter(m => oraRoma(m.played_at) < 6).length,
   });
@@ -112,9 +128,12 @@ setTimeout(() => {
   const sez = w.document.getElementById("wrapped");
   if (DATA.titolo !== "FC 27") {
     verifica("niente Wrapped fuori da FC 27", sez && !sez.hidden && sez.querySelector("[data-wrapped]") ? ["la sezione e' visibile"] : []);
-    process.exit(falliti ? 1 : 0);
+    return chiudi();
   }
   verifica("la sezione Wrapped e' visibile in Home", !sez || sez.hidden ? ["sezione assente o nascosta"] : []);
+  const motto = (sez.querySelector(".wr-motto") || {}).textContent || "";
+  verifica(CHIUSO ? "dopo il taglio il banner dice che la stagione si ferma al 31 dicembre" : "prima del taglio il banner non parla di fine stagione",
+    motto.includes(DICITURA) === CHIUSO ? [] : [`banner: «${motto}»`]);
 
   // Chi ha un wrapped
   const offerti = [...w.document.querySelectorAll("#wrapped [data-wrapped]")].map(b => b.dataset.wrapped).filter(x => x !== "__squadra__");
@@ -189,15 +208,22 @@ setTimeout(() => {
   const q = leggi("__squadra__") || {};
   const es = [];
   const sq = k => q[k] || { righe: {} };
-  const L = DATA.latest || {};
+  const L = CHIUSO ? {
+    games_played: partite.length, wins: partite.filter(m => m.win).length, losses: partite.filter(m => m.loss).length,
+    ties: partite.filter(m => m.tie).length, goals: partite.reduce((t, m) => t + n0(m.goals_for), 0),
+    goals_against: partite.reduce((t, m) => t + n0(m.goals_against), 0) } : (DATA.latest || {});
   const N = n0(L.games_played), V = n0(L.wins), S = n0(L.losses), Pa = n0(L.ties);
   const gf = n0(L.goals), gs = n0(L.goals_against);
+  if (CHIUSO) {
+    if (!sq("sq_copertina").nota.includes(DICITURA)) es.push(`copertina di squadra senza «${DICITURA}»: «${sq("sq_copertina").nota}»`);
+  } else {
   // E le stesse cifre come la Home le STAMPA, lette dalle sue schede.
   const scheda = et => { const c = [...w.document.querySelectorAll("#cards .card")].find(x => x.querySelector(".label").textContent.trim() === et); return c ? c.querySelector(".value").textContent.trim() : "(scheda assente)"; };
   uguale(es, "Home", "partite giocate", sq("sq_partite").grande, scheda("Partite giocate"));
   uguale(es, "Home", "bilancio", `${sq("sq_bilancio").righe["Vinte"]}V ${sq("sq_bilancio").righe["Pareggiate"]}P ${sq("sq_bilancio").righe["Perse"]}S`, scheda("Bilancio"));
   uguale(es, "Home", "win rate", sq("sq_bilancio").grande, scheda("Win rate"));
   uguale(es, "Home", "gol fatti/subiti", `${sq("sq_gol").grande} / ${sq("sq_gol").righe["Subiti"]}`, scheda("Gol fatti/subiti"));
+  }
   const ids = new Set(partite.map(m => m.match_id));
   const serate = (DATA.serate || []).filter(s => s.matchIds.some(id => ids.has(id)));
   const ore = Math.round(partite.reduce((t, m) => t + Math.max(0, ...righeDi(m).map(r => n0(r.seconds_played))), 0) / 3600);
@@ -264,6 +290,37 @@ setTimeout(() => {
   for (const [k, v] of Object.entries(q)) if (k !== "__aperto" && /NaN|undefined|null|Infinity/.test(JSON.stringify(v))) es.push(`squadra [${k}]: ${JSON.stringify(v)}`);
   verifica("il wrapped di squadra, schermata per schermata", es);
 
+  chiudi();
+}, 800);
+}); }
+
+// Una pagina com'e' a gennaio: si aggiungono partite dopo il taglio (copie delle ultime tre, con
+// un altro id e il 2 gennaio come data), si fanno crescere i totali di EA come farebbe EA, e si
+// aggiunge un giocatore che arriva alla soglia solo a gennaio. Se il taglio non funzionasse, i
+// totali di EA (cresciuti) o le partite nuove finirebbero nei Wrapped.
+function paginaDiGennaio() {
+  const D = JSON.parse(HTML_VERO.slice(iniDati, fineDati));
+  const ultime = [...D.matches].sort((a, b) => Date.parse(b.played_at) - Date.parse(a.played_at)).slice(0, 3);
+  const NUOVO = "Nuovo_2027";
+  ultime.forEach((m, i) => {
+    const id = `999000000000${i}`;
+    D.matches.push({ ...m, match_id: id, played_at: `2027-01-02T2${i}:00:00+00:00`, ts: (m.ts || 0) + 9e6, win: 1, loss: 0, tie: 0, goals_for: 9, goals_against: 0 });
+    D.matchPlayers[id] = (D.matchPlayers[m.match_id] || []).map(r => ({ ...r, goals: 5, mom: 1 })).concat([{ ...(D.matchPlayers[m.match_id] || [])[0], player_name: NUOVO }]);
+    D.serate = [{ chiave: `2027-01-02T2${i}:00Z`, giorno: "02/01", matchIds: [id], inizio: "22:00", fine: "22:00" }, ...(D.serate || [])];
+  });
+  // Il nuovo arrivato: 3 partite a dicembre (le stesse tre, in archivio), dieci di carriera per EA.
+  ultime.forEach(m => D.matchPlayers[m.match_id] = (D.matchPlayers[m.match_id] || []).concat([{ ...(D.matchPlayers[m.match_id] || [])[0], player_name: NUOVO }]));
+  D.roster.forEach(r => { r.games_played += 3; r.goals += 15; });
+  D.roster.push({ ...D.roster[0], player_name: NUOVO, games_played: 12 });
+  Object.assign(D.latest, { games_played: D.latest.games_played + 3, wins: D.latest.wins + 3, goals: D.latest.goals + 27 });
+  return HTML_VERO.slice(0, iniDati) + JSON.stringify(D).replace(/</g, "\\u003c") + HTML_VERO.slice(fineDati);
+}
+
+(async () => {
+  console.log("La pagina vera:");
+  await controlla(HTML_VERO);
+  console.log("\nLa stessa pagina a gennaio, con partite dopo il 31/12:");
+  await controlla(paginaDiGennaio());
   console.log(falliti ? `\n${falliti} controlli falliti` : "\nTutto a posto.");
   process.exit(falliti ? 1 : 0);
-}, 800);
+})();

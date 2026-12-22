@@ -53,7 +53,7 @@
       <div class="wr-banner-testa">
         <div class="wr-banner-tit">
           <div class="wr-marchio"><span class="wr-logo">Lentoni Wrapped</span><span class="wr-badge">${WRAPPED_TITOLO}</span></div>
-          <p class="wr-motto">La stagione, a schermate.</p>
+          <p class="wr-motto">${WRAPPED_CHIUSO ? WRAPPED_DICITURA + ", a schermate." : "La stagione, a schermate."}</p>
         </div>
         <button type="button" class="wr-btn-squadra"><span class="wr-play" aria-hidden="true"></span>Wrapped di squadra</button>
       </div>
