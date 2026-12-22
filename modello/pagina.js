@@ -5609,18 +5609,16 @@ let filtroPartite = "tutte";
       const outcome = m.win ? "W" : (m.tie ? "T" : "L");
       const outcomeLabel = m.win ? "Vittoria" : (m.tie ? "Pareggio" : "Sconfitta");
       const aMano = String(m.match_id).startsWith("manuale-") ? ' <span class="pos-badge" title="Inserita a mano: EA la conta ma non l\'ha pubblicata">a mano</span>' : "";
-      // Finita per ritiro (nostro o loro: lo dice l'esito). Solo un segno: la partita conta come le altre.
-      const ritiro = !!(m.winner_by_dnf || m.loser_by_dnf);
       rowsHtml.push(`
         <tr class="match-row" data-idx="${i}" data-match="${m.match_id}">
           <td data-label="Data">${fmtDate(m.played_at)}</td>
           <td data-label="Tipo" class="pos-badge">${tipoPartita(m.match_type)}</td>
           <td data-label="Avversario">${m.opponent_name || "-"}${aMano}</td>
           <td data-label="Risultato">${m.goals_for} - ${m.goals_against}</td>
-          <td data-label="Esito"><span class="badge ${outcome}">${outcomeLabel}</span>${ritiro ? ' <span class="pos-badge per-ritiro">per ritiro</span>' : ""}</td>
+          <td data-label="Esito"><span class="badge ${outcome}">${outcomeLabel}</span></td>
           <td class="tel-partita"><span class="tel-esito badge ${outcome}">${ESITO_LETTERA[outcome]}</span>`
           + `<span class="tel-chi"><span class="tel-avv">${m.opponent_name || "-"}${aMano}</span>`
-          + `<span class="tel-sotto">${oraLocale(m.played_at)} · ${tipoPartita(m.match_type)}${ritiro ? " · per ritiro" : ""}</span></span>`
+          + `<span class="tel-sotto">${oraLocale(m.played_at)} · ${tipoPartita(m.match_type)}</span></span>`
           + `<span class="tel-ris">${m.goals_for} – ${m.goals_against}</span></td>
         </tr>
         <tr class="match-detail" id="detail-${i}">

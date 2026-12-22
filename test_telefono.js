@@ -232,7 +232,7 @@ const T = el => (el ? el.textContent.replace(/\s+/g, " ").trim() : "");
       const m = perId.get(tr.dataset.match);
       if (!m) { err.push(`partita ${tr.dataset.match} non nei dati`); return; }
       const es = T(tr.querySelector(".tel-esito")), avv = T(tr.querySelector(".tel-avv")), ris = T(tr.querySelector(".tel-ris"));
-      const tipo = T(tr.querySelector(".tel-sotto")).split(" · ")[1];
+      const tipo = T(tr.querySelector(".tel-sotto")).split("· ")[1];
       if (es !== lettera(m)) err.push(`${m.match_id}: esito ${es}, atteso ${lettera(m)}`);
       const avvAtteso = String(m.opponent_name || "-").replace(/\s+/g, " ").trim();   // come T()
       if (!avv.startsWith(avvAtteso)) err.push(`${m.match_id}: avversario "${avv}", atteso "${avvAtteso}"`);
@@ -258,18 +258,6 @@ const T = el => (el ? el.textContent.replace(/\s+/g, " ").trim() : "");
     return err;
   };
   verifica(`Partite: ogni riga e ogni serata contro i dati grezzi (${partite.length} partite)`, controllaElenco(partite, "tutte"));
-  // I ritiri (20/12/2026): il segno c'e' su tutte e sole le partite finite per ritiro, nelle colonne
-  // e sul telefono, accanto all'esito giusto. Il riferimento sono i due campi di EA nei dati.
-  const errRitiri = [], ritirate = partite.filter(m => m.winner_by_dnf === 1 || m.loser_by_dnf === 1);
-  d.querySelectorAll("#matchesTable tr.match-row").forEach(tr => {
-    const m = perId.get(tr.dataset.match);
-    const atteso = m.winner_by_dnf === 1 ? "Vittoria per ritiro" : m.loser_by_dnf === 1 ? "Sconfitta per ritiro"
-      : m.win ? "Vittoria" : m.tie ? "Pareggio" : "Sconfitta";
-    const es = T(tr.querySelector('td[data-label="Esito"]'));
-    if (es !== atteso) errRitiri.push(`${m.match_id}: esito "${es}", atteso "${atteso}"`);
-    if (T(tr.querySelector(".tel-sotto")).endsWith(" · per ritiro") !== ritirate.includes(m)) errRitiri.push(`${m.match_id}: sul telefono "${T(tr.querySelector(".tel-sotto"))}"`);
-  });
-  verifica(`Partite: il segno «per ritiro» su tutte e sole le partite finite cosi' (${ritirate.length})`, errRitiri);
   const errFiltro = [];
   for (const tipo of ["playoffMatch", "leagueMatch", "tutte"]) {
     if (!clic(d.querySelector(`#partiteFiltro [data-tipo="${tipo}"]`))) { errFiltro.push(`manca il filtro ${tipo}`); continue; }

@@ -1641,10 +1641,12 @@ perde lo stesso, e il 3-0 del 02/11 è una vittoria per ritiro dell'avversario.
 | superiorità numerica | conta quanti sono loro (2-3: 49% di vittorie, 4: 37%, 5 o più: 25%) e soprattutto il loro skill rating; a parità di avversari quanti siamo noi non si vede | niente in pagina: farebbe credere che basti essere in tanti |
 | tiri concessi | 6,8 a partita contro 2-3 avversari, 7,9 contro 5 o più | niente: l'aggregato di EA è la somma dei soli umani, i tiri della CPU non ci sono |
 | possesso (quota di passaggi) | 55% di vittorie sopra il 70%, 21% sotto il 50%, ma tenendo conto di livello e numero di avversari non si distingue dal caso | niente: anche i passaggi sono dei soli umani |
-| ritiri | 51 vittorie e 3 sconfitte; le vittorie passano dal 43,5% al 37,4% senza | segnati in Partite (Peppe, 20/12) |
+| ritiri | 51 vittorie e 3 sconfitte; le vittorie passano dal 43,5% al 37,4% senza | né segnati né tolti dai record (Peppe, 22/12) |
 
-**In sospeso: togliere i ritiri dai record?** Il 20/12 Peppe aveva scelto di lasciarli, su una
-misura sbagliata: «cambiano due record di una partita sola», contata con una regola scritta a
+**Deciso il 22/12: i ritiri restano come le altre partite, anche nei record, e non sono
+segnati.** Il segno «per ritiro» in Partite è stato online per qualche ora il 22/12 e poi tolto
+su richiesta di Peppe. Il 20/12 la scelta di lasciarli nei record poggiava su una misura
+sbagliata: «cambiano due record di una partita sola», contata con una regola scritta a
 mano invece che con `calcolaRecord` della pagina. Rifatto il 22/12 con la funzione della pagina
 (FC 27, 523 partite di cui 58 per ritiro), ne cambiano sette su sedici:
 
@@ -1659,7 +1661,8 @@ mano invece che con `calcolaRecord` della pagina. Rifatto il 22/12 con la funzio
 | Partite di fila a segno (giocatore) | 8 | 7 |
 
 Restano uguali vittoria più larga, gol in una partita, skill rating e i sei record personali di
-una partita. In FC 26 i ritiri sono 31 su 180 e i record che cambiano otto. Da decidere con Peppe.
+una partita. In FC 26 i ritiri sono 31 su 180 e i record che cambiano otto. Peppe li ha visti e ha
+deciso di lasciare tutto com'è.
 
 **Terzo restyling: interfaccia "grafite" sobria, con barra laterale (04/11/2026).** Dopo le tre
 direzioni scartate (troppo "a tema"), Peppe ha chiesto un'interfaccia seria ma facile da usare,
