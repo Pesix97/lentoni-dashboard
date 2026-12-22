@@ -104,6 +104,7 @@ node test_avversari.js index.html    # livello degli avversari: noi e loro letti
 node test_telefono.js index.html     # tutte le sezioni rifatte per il telefono, contro i dati grezzi
 node test_squadra.js index.html      # Dati squadra: scheda e noi contro loro rifatti dalle partite, per ogni filtro
 node test_grafici.js index.html      # i grafici con le voci da scegliere, rifatti dalle partite per ogni voce, finestra e giocatore
+node test_wrapped.js index.html      # i Wrapped di squadra e di ogni giocatore rifatti dai dati, anche simulando gennaio (taglio al 31/12)
 node test_raccoglitore.mjs           # il raccoglitore del telefono, con EA e GitHub finti
 ```
 
