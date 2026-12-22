@@ -1634,10 +1634,32 @@ Chiesto da Peppe: quali altri dati si possono estrarre. Misurato sul grezzo di E
 Nelle 15 partite recuperate si gioca spesso in netta superiorità (9 contro 2, 9 contro 3) e si
 perde lo stesso, e il 3-0 del 02/11 è una vittoria per ritiro dell'avversario.
 
-**Da fare quando ci saranno i dati (da inizio dicembre 2026, qualche centinaio di partite non
-basta dirlo a occhio: misurarlo):** rendimento in superiorità e in parità numerica, tiri
-concessi, se il possesso porta risultati, e le vittorie per ritiro da segnare (ed escludere dai
-record: oggi contano come le altre). Prima di costruire, la domanda di sempre: i dati bastano?
+**Misurato il 20/12/2026**, su 501 partite FC 27 con i dati (447 senza i 54 ritiri):
+
+| Domanda | Misura | Deciso |
+| --- | --- | --- |
+| superiorità numerica | conta quanti sono loro (2-3: 49% di vittorie, 4: 37%, 5 o più: 25%) e soprattutto il loro skill rating; a parità di avversari quanti siamo noi non si vede | niente in pagina: farebbe credere che basti essere in tanti |
+| tiri concessi | 6,8 a partita contro 2-3 avversari, 7,9 contro 5 o più | niente: l'aggregato di EA è la somma dei soli umani, i tiri della CPU non ci sono |
+| possesso (quota di passaggi) | 55% di vittorie sopra il 70%, 21% sotto il 50%, ma tenendo conto di livello e numero di avversari non si distingue dal caso | niente: anche i passaggi sono dei soli umani |
+| ritiri | 51 vittorie e 3 sconfitte; le vittorie passano dal 43,5% al 37,4% senza | segnati in Partite (Peppe, 20/12) |
+
+**In sospeso: togliere i ritiri dai record?** Il 20/12 Peppe aveva scelto di lasciarli, su una
+misura sbagliata: «cambiano due record di una partita sola», contata con una regola scritta a
+mano invece che con `calcolaRecord` della pagina. Rifatto il 22/12 con la funzione della pagina
+(FC 27, 523 partite di cui 58 per ritiro), ne cambiano sette su sedici:
+
+| Record | Con i ritiri | Senza |
+| --- | --- | --- |
+| Vittorie di fila | 6 | 5 |
+| Partite di fila senza perdere | 9 | 8 |
+| Partite di fila senza subire gol | 3 | 2 |
+| Più vittorie in una serata | 8 | 6 |
+| Più gol in una serata | 41 | 34 |
+| Gol in una serata (giocatore) | 16 | 14 |
+| Partite di fila a segno (giocatore) | 8 | 7 |
+
+Restano uguali vittoria più larga, gol in una partita, skill rating e i sei record personali di
+una partita. In FC 26 i ritiri sono 31 su 180 e i record che cambiano otto. Da decidere con Peppe.
 
 **Terzo restyling: interfaccia "grafite" sobria, con barra laterale (04/11/2026).** Dopo le tre
 direzioni scartate (troppo "a tema"), Peppe ha chiesto un'interfaccia seria ma facile da usare,
