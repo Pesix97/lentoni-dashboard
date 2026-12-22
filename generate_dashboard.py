@@ -640,12 +640,18 @@ def carica_modello():
     """
     pagina = (MODELLO / "pagina.html").read_text(encoding="utf-8")
     return (pagina
-            .replace("__STILE__", (MODELLO / "stile.css").read_text(encoding="utf-8")
+            .replace("__STILE__", ((MODELLO / "stile.css").read_text(encoding="utf-8") + "\n"
+                                   + (MODELLO / "wrapped.css").read_text(encoding="utf-8"))
                      # Il font (Geist, sottoinsieme latino) sta nella pagina come data URI:
                      # un file solo, nessuna richiesta a terzi. Serve font-src data: nella CSP.
                      .replace("__FONT_GEIST__", base64.b64encode(
                          (MODELLO / "geist-sub.woff2").read_bytes()).decode("ascii")))
-            .replace("__SCRIPT__", (MODELLO / "pagina.js").read_text(encoding="utf-8"))
+            # I Wrapped (22/12/2026) stanno in due file a parte, nello STESSO script della
+            # pagina: usano le sue funzioni (gruppoGiocatore, CAPITANO...) e la CSP conta gli
+            # script, quindi uno in piu' non serve. wrapped_dati.js fa i conti, wrapped.js
+            # disegna le storie.
+            .replace("__SCRIPT__", "\n".join((MODELLO / f).read_text(encoding="utf-8")
+                                              for f in ("pagina.js", "wrapped_dati.js", "wrapped.js")))
             .replace("__CHARTJS__", (MODELLO / "chart.umd.min.js").read_text(encoding="utf-8")))
 
 

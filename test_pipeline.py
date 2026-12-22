@@ -907,12 +907,14 @@ class TestModello(unittest.TestCase):
         Prima viveva dentro una stringa Python: nessuno strumento sapeva che fosse
         JavaScript, e un errore di sintassi si scopriva solo aprendo la pagina.
         """
-        js = QUI / "modello" / "pagina.js"
-        try:
-            r = subprocess.run(["node", "--check", str(js)], capture_output=True, text=True)
-        except FileNotFoundError:
-            self.skipTest("node non disponibile")
-        self.assertEqual(r.returncode, 0, f"errore di sintassi in pagina.js:\n{r.stderr}")
+        # Dal 22/12/2026 anche i due file dei Wrapped, che finiscono nello stesso script.
+        for nome in ("pagina.js", "wrapped_dati.js", "wrapped.js"):
+            js = QUI / "modello" / nome
+            try:
+                r = subprocess.run(["node", "--check", str(js)], capture_output=True, text=True)
+            except FileNotFoundError:
+                self.skipTest("node non disponibile")
+            self.assertEqual(r.returncode, 0, f"errore di sintassi in {nome}:\n{r.stderr}")
 
 
 class TestConfigurazione(unittest.TestCase):

@@ -2,7 +2,7 @@
 <html lang="it">
 <head>
 <meta charset="UTF-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-Mh46P6mNpKqpV9EL5Xy7UU3gmJ7tj51ya10FkCzQGQQ=' 'sha256-pwSibv32PcW2mlVxpQFyFOgVshcZi14ymu49huG7q2M='; style-src 'unsafe-inline'; img-src 'self' data: blob:; font-src data:; manifest-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-Mh46P6mNpKqpV9EL5Xy7UU3gmJ7tj51ya10FkCzQGQQ=' 'sha256-LupBTa7tFN5ZZ5rRzjcnpT0+VmD3SRpWng/pfNI/GLk='; style-src 'unsafe-inline'; img-src 'self' data: blob:; font-src data:; manifest-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Lentoni — Club Dashboard</title>
@@ -1208,6 +1208,279 @@ body.sheet-aperto{overflow:hidden;}
   #wrappedGrid .wrapped-card .label{font-size:12px;}
   #wrappedGrid .wrapped-card .value{font-size:15px;}
 }
+
+/* Wrapped: le storie della stagione (22/12/2026). Tutto qui dentro vale solo per #wrapped
+   (il banner in Home) e #wrappedStorie (il lettore a schermo intero): niente altro cambia. */
+
+/* ---------- Banner in Home ---------- */
+#wrapped .wr-banner{
+  position:relative; overflow:hidden; isolation:isolate;
+  border-radius:22px; padding:22px 24px 18px; color:#fff;
+  background:
+    radial-gradient(120% 140% at 0% 0%, #ff3d8b 0%, rgba(255,61,139,0) 55%),
+    radial-gradient(90% 120% at 100% 100%, #2d6bff 0%, rgba(45,107,255,0) 60%),
+    linear-gradient(120deg, #ff2e88 0%, #b02cff 48%, #3d4bff 100%);
+  box-shadow:0 18px 40px -18px rgba(176,44,255,.55);
+}
+#wrapped .wr-banner-forme span{position:absolute; z-index:-1; border-radius:50%; pointer-events:none;}
+#wrapped .wr-banner-forme span:nth-child(1){width:260px; height:260px; right:-70px; top:-120px; background:#ffd23f; opacity:.9; mix-blend-mode:soft-light;}
+#wrapped .wr-banner-forme span:nth-child(2){width:200px; height:200px; right:-60px; top:30px; border:26px solid rgba(255,255,255,.13); background:none;}
+#wrapped .wr-banner-forme span:nth-child(3){width:90px; height:90px; left:42%; top:-46px; background:#ff7a2e; border-radius:24px; transform:rotate(24deg); opacity:.55;}
+#wrapped .wr-banner-testa{display:flex; align-items:center; justify-content:space-between; gap:16px; flex-wrap:wrap;}
+#wrapped .wr-banner-tit{min-width:0;}
+#wrapped .wr-marchio{display:flex; align-items:center; gap:10px; flex-wrap:wrap;}
+#wrapped .wr-logo{font-size:30px; font-weight:850; letter-spacing:-.035em; line-height:1.05;}
+#wrapped .wr-badge{
+  font-size:12px; font-weight:750; letter-spacing:.06em; padding:4px 9px; border-radius:999px;
+  background:#d4ff3d; color:#1b1530;
+}
+#wrapped .wr-motto{margin:6px 0 0; font-size:15px; font-weight:500; color:rgba(255,255,255,.88);}
+#wrapped .wr-btn-squadra{
+  display:inline-flex; align-items:center; gap:10px; flex-shrink:0;
+  height:48px; padding:0 22px 0 16px; border:0; border-radius:999px; cursor:pointer;
+  background:#fff; color:#1b1530; font-size:15.5px; font-weight:750; letter-spacing:-.01em;
+  box-shadow:0 8px 22px -8px rgba(20,0,60,.55); transition:transform .15s ease, box-shadow .15s ease;
+}
+#wrapped .wr-btn-squadra:hover{transform:translateY(-1px) scale(1.02); box-shadow:0 12px 26px -8px rgba(20,0,60,.6);}
+#wrapped .wr-btn-squadra:active{transform:scale(.98);}
+#wrapped .wr-play{
+  width:26px; height:26px; border-radius:50%; background:linear-gradient(135deg,#ff2e88,#7b2ff7);
+  position:relative; flex-shrink:0;
+}
+#wrapped .wr-play::after{
+  content:""; position:absolute; left:10px; top:7.5px;
+  border-left:9px solid #fff; border-top:5.5px solid transparent; border-bottom:5.5px solid transparent;
+}
+#wrapped .wr-rosa-tit{
+  margin:18px 0 8px; font-size:11.5px; font-weight:700; letter-spacing:.12em; text-transform:uppercase;
+  color:rgba(255,255,255,.8);
+}
+#wrapped .wr-rosa{
+  list-style:none; margin:0 -24px; padding:2px 24px 6px; display:flex; gap:4px;
+  overflow-x:auto; overscroll-behavior-x:contain; scroll-snap-type:x proximity; scroll-padding-inline:24px; scrollbar-width:none;
+  -webkit-mask-image:linear-gradient(90deg, transparent 0, #000 12px, #000 calc(100% - 22px), transparent 100%);
+          mask-image:linear-gradient(90deg, transparent 0, #000 12px, #000 calc(100% - 22px), transparent 100%);
+}
+#wrapped .wr-rosa::-webkit-scrollbar{display:none;}
+#wrapped .wr-rosa li{flex:0 0 auto; scroll-snap-align:start;}
+#wrapped .wr-avatar{
+  display:flex; flex-direction:column; align-items:center; gap:6px; width:72px; padding:4px 0;
+  background:none; border:0; color:#fff; cursor:pointer; border-radius:14px;
+}
+#wrapped .wr-tondo{
+  width:58px; height:58px; border-radius:50%; display:grid; place-items:center;
+  box-shadow:0 0 0 2.5px rgba(255,255,255,.95), 0 6px 16px -6px rgba(10,0,40,.6);
+  transition:transform .15s ease;
+}
+#wrapped .wr-tondo span{font-size:19px; font-weight:850; letter-spacing:-.02em; color:#17122a;}
+#wrapped .wr-avatar:hover .wr-tondo{transform:scale(1.07);}
+#wrapped .wr-avatar:active .wr-tondo{transform:scale(.96);}
+#wrapped .wr-nome{
+  max-width:70px; font-size:12px; font-weight:600; line-height:1.2; text-align:center;
+  overflow:hidden; text-overflow:ellipsis; white-space:nowrap;
+}
+#wrapped .wr-avatar:focus-visible, #wrapped .wr-btn-squadra:focus-visible{outline:3px solid #d4ff3d; outline-offset:3px;}
+@media (max-width:600px){
+  #wrapped .wr-banner{border-radius:20px; padding:18px 18px 14px;}
+  #wrapped .wr-logo{font-size:26px;}
+  #wrapped .wr-motto{font-size:14px;}
+  #wrapped .wr-btn-squadra{width:100%; justify-content:center;}
+  #wrapped .wr-rosa{margin:0 -18px; padding-left:18px; padding-right:18px; scroll-padding-inline:18px;}
+}
+
+/* ---------- Lettore delle storie ---------- */
+#wrappedStorie{
+  position:fixed; inset:0; z-index:10000; display:flex; align-items:center; justify-content:center;
+  font-family:"Geist",system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+  -webkit-tap-highlight-color:transparent; overscroll-behavior:contain;
+}
+#wrappedStorie[hidden]{display:none;}
+#wrappedStorie .wr-velo{position:absolute; inset:0; background:rgba(6,6,14,.78); backdrop-filter:blur(18px); -webkit-backdrop-filter:blur(18px);}
+#wrappedStorie.aperto .wr-velo{animation:wrVelo .25s ease both;}
+#wrappedStorie .wr-scheda{
+  position:relative; overflow:hidden; isolation:isolate; container-type:inline-size;
+  width:100vw; height:100vh; height:100dvh; background:#111;
+  touch-action:none; user-select:none; -webkit-user-select:none; -webkit-touch-callout:none;
+}
+#wrappedStorie.aperto .wr-scheda{animation:wrApri .32s cubic-bezier(.2,.9,.3,1.1) both;}
+@media (min-width:600px){
+  #wrappedStorie .wr-scheda{
+    height:min(calc(100vh - 48px), 880px); height:min(calc(100dvh - 48px), 880px);
+    width:min(480px, calc((100vh - 48px) * .5625)); width:min(480px, calc((100dvh - 48px) * .5625));
+    min-width:340px; border-radius:22px; box-shadow:0 30px 80px -20px rgba(0,0,0,.8);
+  }
+}
+
+/* Cima: barre di avanzamento, proprietario, chiudi */
+#wrappedStorie .wr-cima{
+  position:absolute; left:0; right:0; top:0; z-index:5; pointer-events:none;
+  padding:calc(10px + env(safe-area-inset-top)) 12px 18px;
+  background:linear-gradient(180deg, rgba(0,0,0,.28), rgba(0,0,0,0));
+}
+#wrappedStorie .wr-barre{display:flex; gap:4px;}
+#wrappedStorie .wr-barra{flex:1; height:3px; border-radius:3px; background:rgba(255,255,255,.35); overflow:hidden;}
+#wrappedStorie .wr-barra i{display:block; height:100%; background:#fff; transform-origin:left center; transform:scaleX(0);}
+#wrappedStorie .wr-testa{display:flex; align-items:center; gap:8px; margin-top:10px; min-width:0;}
+#wrappedStorie .wr-mini{
+  width:28px; height:28px; border-radius:50%; flex-shrink:0; display:grid; place-items:center;
+  font-size:11px; font-weight:850; color:#17122a; box-shadow:0 0 0 1.5px rgba(255,255,255,.9);
+}
+#wrappedStorie .wr-chi{flex:1; min-width:0; color:#fff; font-size:14px; font-weight:700; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; text-shadow:0 1px 6px rgba(0,0,0,.25);}
+#wrappedStorie .wr-chi em{font-style:normal; font-weight:500; opacity:.75;}
+#wrappedStorie .wr-chiudi{
+  pointer-events:auto; width:40px; height:40px; margin:-6px -4px -6px 0; border:0; border-radius:50%;
+  background:rgba(0,0,0,.18); color:#fff; font-size:28px; line-height:1; cursor:pointer;
+  display:grid; place-items:center; font-family:inherit;
+}
+#wrappedStorie .wr-chiudi:hover{background:rgba(0,0,0,.32);}
+#wrappedStorie button:focus-visible{outline:3px solid #fff; outline-offset:2px;}
+#wrappedStorie:focus{outline:none;}
+/* schermate chiare: cima scura */
+#wrappedStorie.wr-chiaro .wr-cima{background:linear-gradient(180deg, rgba(255,255,255,.35), rgba(255,255,255,0));}
+#wrappedStorie.wr-chiaro .wr-barra{background:rgba(0,0,0,.18);}
+#wrappedStorie.wr-chiaro .wr-barra i{background:#1b1530;}
+#wrappedStorie.wr-chiaro .wr-chi{color:#1b1530; text-shadow:none;}
+#wrappedStorie.wr-chiaro .wr-chiudi{background:rgba(0,0,0,.1); color:#1b1530;}
+#wrappedStorie.wr-chiaro .wr-chiudi:hover{background:rgba(0,0,0,.18);}
+#wrappedStorie.wr-chiaro button.wr-chiudi:focus-visible{outline-color:#1b1530;}
+#wrappedStorie.wr-in-pausa .wr-cima{opacity:.55; transition:opacity .2s;}
+
+/* Frecce ai lati (solo schermi larghi) */
+#wrappedStorie .wr-freccia{
+  display:none; position:relative; z-index:2; width:48px; height:48px; margin:0 18px; border:0; border-radius:50%;
+  background:rgba(255,255,255,.12); cursor:pointer; flex-shrink:0;
+}
+#wrappedStorie .wr-freccia:hover{background:rgba(255,255,255,.22);}
+#wrappedStorie .wr-freccia span{
+  position:absolute; left:50%; top:50%; width:12px; height:12px;
+  border-right:2.5px solid #fff; border-bottom:2.5px solid #fff;
+}
+#wrappedStorie .wr-freccia-prec span{transform:translate(-35%,-50%) rotate(135deg);}
+#wrappedStorie .wr-freccia-succ span{transform:translate(-65%,-50%) rotate(-45deg);}
+#wrappedStorie.wr-prima .wr-freccia-prec{visibility:hidden;}
+@media (min-width:700px){ #wrappedStorie .wr-freccia{display:block;} }
+
+/* ---------- Le schermate ---------- */
+#wrappedStorie .wr-slides{position:absolute; inset:0;}
+#wrappedStorie .wr-slide{
+  --wb1:#ff2e88; --wb2:#ff7a2e; --wb3:#ff2e88; --wi:#fff; --wg:12; --wgc:#fff; --wa:#ffd23f; --wc:#7a1fff;
+  --wchip:rgba(255,255,255,.16); --wchipb:rgba(255,255,255,.22); --wsoft:rgba(255,255,255,.82);
+  position:absolute; inset:0; margin:0; display:none; overflow:hidden; color:var(--wi);
+  background:linear-gradient(165deg, var(--wb1) 0%, var(--wb2) 62%, var(--wb3) 100%);
+}
+#wrappedStorie .wr-slide.attiva{display:block;}
+
+/* 9 tavolozze */
+#wrappedStorie .wr-t0{--wb1:#ff2e88; --wb2:#ff5a4e; --wb3:#ff9a2e; --wgc:#fff; --wa:#ffd23f; --wc:#7a1fff;}
+#wrappedStorie .wr-t1{--wb1:#0f4a33; --wb2:#08301f; --wb3:#041d13; --wi:#effff0; --wgc:#d4ff3d; --wa:#d4ff3d; --wc:#1ed760; --wsoft:rgba(239,255,240,.8);}
+#wrappedStorie .wr-t2{--wb1:#3a0ca3; --wb2:#4b3cf0; --wb3:#4cc9f0; --wgc:#fff; --wa:#f72585; --wc:#7df9ff;}
+#wrappedStorie .wr-t3{--wb1:#ffb03a; --wb2:#ff3d6e; --wb3:#7b2ff7; --wgc:#fff7c2; --wa:#ffe14d; --wc:#ff2e88;}
+#wrappedStorie .wr-t4{--wb1:#00c2a8; --wb2:#00868a; --wb3:#004e64; --wgc:#ffe66d; --wa:#ffe66d; --wc:#7dffd8;}
+#wrappedStorie .wr-t5{--wb1:#ffe066; --wb2:#ffc233; --wb3:#ff8f1f; --wi:#2a1600; --wgc:#2a1600; --wa:#fff3c4; --wc:#ff5400;
+  --wchip:rgba(42,22,0,.1); --wchipb:rgba(42,22,0,.16); --wsoft:rgba(42,22,0,.78);}
+#wrappedStorie .wr-t6{--wb1:#120b3d; --wb2:#1c1466; --wb3:#0a0a24; --wi:#f1eeff; --wgc:#ff4fd8; --wa:#ff4fd8; --wc:#00e5ff; --wsoft:rgba(241,238,255,.8);}
+#wrappedStorie .wr-t7{--wb1:#ff3047; --wb2:#d9142f; --wb3:#7a0820; --wgc:#ffe3e8; --wa:#ff9e00; --wc:#ffd6de;}
+#wrappedStorie .wr-t8{--wb1:#c9f7ff; --wb2:#8ff0d8; --wb3:#5ee7a8; --wi:#00313a; --wgc:#00313a; --wa:#ff7aa2; --wc:#2d6bff;
+  --wchip:rgba(0,49,58,.09); --wchipb:rgba(0,49,58,.15); --wsoft:rgba(0,49,58,.78);}
+
+/* Forme di sfondo: tre disposizioni che si alternano */
+#wrappedStorie .wr-forme{position:absolute; inset:0; z-index:0; pointer-events:none;}
+#wrappedStorie .wr-forme span{position:absolute; display:block;}
+#wrappedStorie .wr-f1{width:78cqw; height:78cqw; border-radius:50%; background:var(--wa); opacity:.85; right:-30cqw; top:-22cqw;}
+#wrappedStorie .wr-f2{width:46cqw; height:46cqw; border-radius:14cqw; background:var(--wc); opacity:.7; left:-16cqw; bottom:-10cqw;}
+#wrappedStorie .wr-f3{width:52cqw; height:52cqw; border-radius:50%; border:6cqw solid var(--wc); opacity:.35; right:-14cqw; bottom:18%;}
+#wrappedStorie .wr-f4{width:13cqw; height:13cqw; border-radius:50%; background:var(--wi); opacity:.16; left:14cqw; top:15%;}
+#wrappedStorie .wr-l1 .wr-f1{right:auto; left:-34cqw; top:-26cqw; width:84cqw; height:84cqw;}
+#wrappedStorie .wr-l1 .wr-f2{left:auto; right:-14cqw; bottom:-12cqw; border-radius:50% 50% 0 50%;}
+#wrappedStorie .wr-l1 .wr-f3{right:auto; left:-20cqw; bottom:30%;}
+#wrappedStorie .wr-l1 .wr-f4{left:auto; right:16cqw; top:17%;}
+#wrappedStorie .wr-l2 .wr-f1{width:120cqw; height:60cqw; border-radius:60cqw 60cqw 0 0; right:-10cqw; top:auto; bottom:-30cqw; opacity:.9;}
+#wrappedStorie .wr-l2 .wr-f2{left:auto; right:-12cqw; top:-10cqw; bottom:auto; border-radius:50%; width:40cqw; height:40cqw;}
+#wrappedStorie .wr-l2 .wr-f3{right:auto; left:-18cqw; top:10%; bottom:auto;}
+#wrappedStorie .wr-l2 .wr-f4{left:auto; right:34cqw; top:10%;}
+#wrappedStorie .wr-slide.attiva .wr-f1{animation:wrGalleggia 9s ease-in-out infinite alternate;}
+#wrappedStorie .wr-slide.attiva .wr-f2{animation:wrRuota 16s linear infinite;}
+#wrappedStorie .wr-slide.attiva .wr-f3{animation:wrPulsa 6s ease-in-out infinite alternate;}
+#wrappedStorie .wr-slide.attiva .wr-f4{animation:wrGalleggia 7s ease-in-out -2s infinite alternate-reverse;}
+/* velo per la leggibilita' sopra le forme */
+#wrappedStorie .wr-slide::after{
+  content:""; position:absolute; inset:0; z-index:1; pointer-events:none;
+  background:linear-gradient(180deg, rgba(0,0,0,0) 30%, rgba(0,0,0,.10) 100%);
+}
+
+/* Contenuto */
+#wrappedStorie .wr-corpo{
+  position:absolute; inset:0; z-index:2; overflow-y:auto; overflow-x:hidden; touch-action:pan-y;
+  display:flex; flex-direction:column; justify-content:center;
+  padding:calc(78px + env(safe-area-inset-top)) 6cqw calc(34px + env(safe-area-inset-bottom));
+  scrollbar-width:none;
+}
+#wrappedStorie .wr-corpo::-webkit-scrollbar{display:none;}
+#wrappedStorie .wr-corpo > *{flex-shrink:0;}
+#wrappedStorie .w-sopra{
+  align-self:flex-start; font-size:13px; font-weight:750; letter-spacing:.1em; text-transform:uppercase;
+  padding:6px 12px; border-radius:999px; background:var(--wchip); border:1px solid var(--wchipb);
+  max-width:100%; line-height:1.3;
+}
+#wrappedStorie .w-grande{
+  margin-top:14px; color:var(--wgc);
+  font-size:calc(var(--wg) * 3.9px); font-size:calc(var(--wg) * 1cqw);
+  font-weight:900; line-height:.95; letter-spacing:-.045em;
+  overflow-wrap:anywhere; word-break:break-word; hyphens:none;
+  text-shadow:0 4px 30px rgba(0,0,0,.12);
+}
+#wrappedStorie .w-unita{margin-top:10px; font-size:22px; font-weight:750; letter-spacing:-.015em; line-height:1.2; overflow-wrap:anywhere;}
+#wrappedStorie .w-frase{margin:18px 0 0; font-size:21px; font-weight:500; line-height:1.38; letter-spacing:-.01em; color:var(--wi); max-width:36ch; text-wrap:pretty;}
+#wrappedStorie .w-righe{margin-top:22px; display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px;}
+#wrappedStorie .w-righe-uno{grid-template-columns:minmax(0,1fr);}
+#wrappedStorie .w-riga{
+  min-width:0; padding:10px 12px; border-radius:14px; background:var(--wchip); border:1px solid var(--wchipb);
+  backdrop-filter:blur(6px); -webkit-backdrop-filter:blur(6px);
+  display:flex; flex-direction:column; gap:2px;
+}
+#wrappedStorie .w-etichetta{font-size:11.5px; font-weight:600; line-height:1.25; color:var(--wsoft); overflow-wrap:anywhere;}
+#wrappedStorie .w-valore{font-size:17px; font-weight:800; line-height:1.2; letter-spacing:-.01em; overflow-wrap:anywhere;}
+#wrappedStorie .w-nota{margin-top:18px; font-size:14px; font-weight:500; line-height:1.4; color:var(--wsoft); font-style:italic;}
+#wrappedStorie .wr-fine{margin-top:26px; display:flex; gap:10px;}
+#wrappedStorie .wr-fine button{
+  flex:1; height:50px; border-radius:999px; font-family:inherit; font-size:16px; font-weight:750; cursor:pointer;
+  border:2px solid currentColor; background:transparent; color:var(--wi);
+}
+#wrappedStorie .wr-fine .wr-fine-chiudi{background:var(--wi); border-color:var(--wi); color:var(--wb2);}
+@media (max-height:700px){
+  #wrappedStorie .w-frase{font-size:18px; margin-top:14px;}
+  #wrappedStorie .w-righe{margin-top:16px;}
+  #wrappedStorie .w-unita{font-size:19px;}
+}
+@media (min-width:600px){ #wrappedStorie .wr-corpo{padding-left:28px; padding-right:28px;} }
+
+/* Entrata a scalini */
+#wrappedStorie .wr-slide.attiva .w-sopra{animation:wrSu .5s .05s cubic-bezier(.2,.8,.2,1) both;}
+#wrappedStorie .wr-slide.attiva .w-grande{animation:wrPop .7s .15s cubic-bezier(.2,1.3,.3,1) both;}
+#wrappedStorie .wr-slide.attiva .w-unita{animation:wrSu .55s .4s cubic-bezier(.2,.8,.2,1) both;}
+#wrappedStorie .wr-slide.attiva .w-frase{animation:wrSu .6s .6s cubic-bezier(.2,.8,.2,1) both;}
+#wrappedStorie .wr-slide.attiva .w-riga{animation:wrSu .5s cubic-bezier(.2,.8,.2,1) both; animation-delay:calc(.85s + var(--j,0) * .08s);}
+#wrappedStorie .wr-slide.attiva .w-nota{animation:wrSu .5s 1.3s ease both;}
+#wrappedStorie .wr-slide.attiva .wr-fine{animation:wrSu .5s 1.1s ease both;}
+
+@keyframes wrVelo{from{opacity:0;}}
+@keyframes wrApri{from{opacity:0; transform:scale(.94) translateY(16px);}}
+@keyframes wrSu{from{opacity:0; transform:translateY(22px);}}
+@keyframes wrPop{0%{opacity:0; transform:scale(.6) rotate(-3deg); transform-origin:left center;} 100%{opacity:1; transform:none;}}
+@keyframes wrGalleggia{from{transform:translate(0,0) scale(1);} to{transform:translate(-6cqw,5cqw) scale(1.08);}}
+@keyframes wrRuota{to{transform:rotate(360deg);}}
+@keyframes wrPulsa{from{transform:scale(.9);} to{transform:scale(1.12);}}
+
+@media (prefers-reduced-motion: reduce){
+  #wrappedStorie .wr-slide.attiva .wr-forme span{animation:none !important;}
+  #wrappedStorie.aperto .wr-scheda, #wrappedStorie.aperto .wr-velo{animation:none;}
+  #wrappedStorie .wr-slide.attiva .w-sopra, #wrappedStorie .wr-slide.attiva .w-grande,
+  #wrappedStorie .wr-slide.attiva .w-unita, #wrappedStorie .wr-slide.attiva .w-frase,
+  #wrappedStorie .wr-slide.attiva .w-riga, #wrappedStorie .wr-slide.attiva .w-nota,
+  #wrappedStorie .wr-slide.attiva .wr-fine{animation:wrSfuma .3s ease both;}
+  #wrapped .wr-btn-squadra, #wrapped .wr-tondo{transition:none;}
+}
+@keyframes wrSfuma{from{opacity:0;}}
 </style>
 </head>
 <!-- La piattaforma del club attivo non si vede in pagina (10/11/2026: l'intestazione e' solo il nome), ma resta dichiarata qui, presa da club.json. -->
@@ -1248,6 +1521,7 @@ body.sheet-aperto{overflow:hidden;}
 
 
 
+<section id="wrapped" class="wrapped-sez" hidden></section>
 <section id="homeTabs" class="home-tabs-sez">
   <div class="seg" role="tablist" aria-label="Sezioni della Home">
     <button class="filter-btn active" role="tab" aria-selected="true" data-home-tab="andamento">Andamento</button>
@@ -7895,7 +8169,7 @@ document.addEventListener("keydown", (e) => {
 // le sezioni di riepilogo generale (overview, forma, andamento); tutte le
 // altre sezioni corrispondono 1:1 a una pagina.
 const PAGE_MAP = {
-  homeTabs: "home", resoconto: "home", overview: "home", novita: "home", meseAnnuncio: "home", forma: "home", andamento: "home", condividi: "home",
+  wrapped: "home", homeTabs: "home", resoconto: "home", overview: "home", novita: "home", meseAnnuncio: "home", forma: "home", andamento: "home", condividi: "home",
   giocatori: "giocatori", carriera: "carriera", record: "record", mese: "potm",
   forza: "forza", formazione: "formazione",
   riepilogo: "squadra", avversari: "avversari", diagnosi: "diagnosi",
@@ -8186,6 +8460,641 @@ document.querySelectorAll(".h2-sub").forEach(el => {
   if(/ · solo giocatori con almeno 0 partite/.test(el.textContent))
     el.textContent = el.textContent.replace(" · solo giocatori con almeno 0 partite", "");
 });
+
+// ---- Wrapped: i numeri e le frasi delle storie (22/12/2026) ----
+//
+// La stagione raccontata a schermate, sul modello di Spotify Wrapped: una per la squadra e una
+// per ogni giocatore della rosa. Questo file produce SOLO il contenuto - un elenco di
+// schermate per ciascuno - e non disegna niente: il lettore delle storie sta in wrapped.js.
+//
+// Scelte di Peppe (22/12/2026): solo la stagione FC 27; un wrapped per chi e' in rosa (la
+// stessa soglia di partite del resto della pagina, gia' applicata a DATA.roster); i numeri
+// arrotondati, perche' deve essere una cosa da godersi e non una tabella.
+//
+// I totali (partite, gol, assist, migliore in campo, voto, % vittorie, rossi; per la squadra
+// partite, bilancio e gol) sono gli STESSI che la pagina mostra altrove: DATA.roster come in
+// Giocatori, DATA.latest come in Home. Il resto (ore, ore piccole, coppie, serie, partita della
+// vita, mesi, serate) esiste solo partita per partita e viene dall'archivio (DATA.matches e
+// DATA.matchPlayers), gia' pulito dal generatore.
+// test_wrapped.js rifa' questi conti per conto suo e li confronta con cio' che la pagina stampa.
+//
+// Ogni schermata e' un oggetto:
+//   { chiave, tema, sopra, grande, unita, frase, righe: [{etichetta, valore}], nota }
+// `chiave` la riconosce il test; `tema` sceglie i colori; i testi sono gia' HTML sicuro (i nomi
+// arrivano neutralizzati da neutralizzaNomi, il resto e' scritto qui).
+
+const WRAPPED_TITOLO = "FC 27";
+const WRAPPED_ATTIVO = DATA.titolo === WRAPPED_TITOLO;
+// Almeno tante partite insieme perche' una coppia conti: sotto, la percentuale e' rumore.
+const WRAPPED_MIN_COPPIA = 40;
+// Almeno tante partite in un mese perche' il mese entri nella sfida fra mesi.
+const WRAPPED_MIN_MESE = 20;
+const WRAPPED_MESI = ["gennaio", "febbraio", "marzo", "aprile", "maggio", "giugno", "luglio",
+  "agosto", "settembre", "ottobre", "novembre", "dicembre"];
+
+const WRAPPED_PARTITE = (DATA.matches || []).slice()
+  .sort((a, b) => a.played_at < b.played_at ? -1 : a.played_at > b.played_at ? 1 : 0);
+const wRighe = m => (DATA.matchPlayers || {})[m.match_id] || [];
+const wNum = v => Number(v) || 0;
+const wPct = (a, b) => b ? Math.round(100 * a / b) : 0;
+const wUno = v => (Math.round(v * 10) / 10).toFixed(1).replace(".", ",");
+const wEsito = m => m.win ? "V" : m.loss ? "S" : "P";
+const wData = iso => { const d = new Date(iso); return isNaN(d) ? "" : d.toLocaleDateString("it-IT", { day: "numeric", month: "long", timeZone: "Europe/Rome" }); };
+const wOra = iso => Number(new Intl.DateTimeFormat("it-IT", { hour: "2-digit", hourCycle: "h23", timeZone: "Europe/Rome" }).format(new Date(iso)));
+const wMese = iso => Number(new Intl.DateTimeFormat("it-IT", { month: "numeric", timeZone: "Europe/Rome" }).format(new Date(iso))) - 1;
+const wOrdinale = n => `${n}°`;
+const WRAPPED_RUOLO = { DIFENSORI: "Difensore", CENTROCAMPISTI: "Centrocampista", ESTERNI: "Esterno",
+  TREQUARTISTA: "Trequartista", ATTACCANTI: "Attaccante", PORTIERI: "Portiere" };
+
+// Le statistiche di ognuno, dalle partite in archivio.
+const WRAPPED_ROSA = (function(){
+  const nomi = (DATA.roster || []).map(r => r.player_name);
+  const out = {};
+  nomi.forEach(n => { out[n] = { nome: n, partite: [], righe: [] }; });
+  WRAPPED_PARTITE.forEach(m => wRighe(m).forEach(p => {
+    const s = out[p.player_name];
+    if(s){ s.partite.push(m); s.righe.push(p); }
+  }));
+  // I totali sono quelli che la pagina Giocatori mostra (DATA.roster, la carriera di EA gia'
+  // corretta dal generatore), non la somma delle partite in archivio: chiesto da Peppe il
+  // 22/12/2026, «se io ho 438, sui wrapped devono essere 438». Le due fonti differiscono di
+  // qualche partita, quelle che EA conta e l'archivio non ha. Dall'archivio restano solo le
+  // cose che esistono partita per partita (ore, ore piccole, coppie, serie, partita della
+  // vita): per quelle `pgArchivio` e' il denominatore giusto.
+  const carriera = Object.fromEntries((DATA.roster || []).map(r => [r.player_name, r]));
+  Object.values(out).forEach(s => {
+    const R = s.righe, c = carriera[s.nome];
+    s.pgArchivio = R.length;
+    s.pg = wNum(c.games_played);
+    s.vittoriePct = Math.round(wNum(c.win_rate));
+    s.gol = wNum(c.goals);
+    s.assist = wNum(c.assists);
+    s.mom = wNum(c.man_of_the_match);
+    s.rossi = wNum(c.red_cards);
+    s.voto = wNum(c.rating_ave);
+    s.secondi = R.reduce((t, p) => t + wNum(p.seconds_played), 0);
+    s.notte = s.partite.filter(m => wOra(m.played_at) < 6).length;
+  });
+  return Object.values(out).filter(s => s.pgArchivio > 0);
+})();
+
+// Posizione in classifica nella rosa (1 = il primo), a parita' stessa posizione.
+function wPosto(chiave, nome){
+  const v = s => typeof chiave === "function" ? chiave(s) : s[chiave];
+  const mio = v(WRAPPED_ROSA.find(s => s.nome === nome));
+  return 1 + WRAPPED_ROSA.filter(s => v(s) > mio).length;
+}
+function wPrimo(chiave){
+  const v = s => typeof chiave === "function" ? chiave(s) : s[chiave];
+  return WRAPPED_ROSA.slice().sort((a, b) => v(b) - v(a) || (a.nome < b.nome ? -1 : 1))[0];
+}
+
+// Partite giocate insieme da due giocatori, e quante vinte.
+function wInsieme(a, b){
+  let pg = 0, vinte = 0;
+  WRAPPED_PARTITE.forEach(m => {
+    const r = wRighe(m);
+    if(r.some(p => p.player_name === a) && r.some(p => p.player_name === b)){ pg++; if(m.win) vinte++; }
+  });
+  return { pg, vinte };
+}
+
+// La serie piu' lunga di partite consecutive che soddisfano `ok` (prima quella arrivata prima).
+function wSerie(partite, ok){
+  let migliore = { n: 0, fine: null }, n = 0;
+  partite.forEach(m => {
+    if(ok(m)){ n++; if(n > migliore.n) migliore = { n, fine: m.played_at }; }
+    else n = 0;
+  });
+  return migliore;
+}
+
+function wOre(secondi){ return Math.round(secondi / 3600); }
+
+// ---------------------------------------------------------------- Il wrapped di un giocatore
+function wrappedGiocatore(nome){
+  const s = WRAPPED_ROSA.find(x => x.nome === nome);
+  if(!s) return [];
+  const gruppo = gruppoGiocatore(nome);
+  const etichettaRuolo = WRAPPED_RUOLO[gruppo] || "";
+  const schermate = [];
+  const n = WRAPPED_ROSA.length;
+
+  schermate.push({ chiave: "copertina", tema: 0, sopra: `Lentoni Wrapped · ${WRAPPED_TITOLO}`,
+    grande: nome, unita: etichettaRuolo,
+    frase: nome === CAPITANO ? "La stagione del capitano. Senza filtri, o quasi."
+                             : "La tua stagione al Lentoni. Senza filtri, o quasi." });
+
+  // Presenze
+  const pPres = wPosto("pg", nome), ore = wOre(s.secondi);
+  const frasePres = pPres === 1 ? "Nessuno in rosa ha giocato più di te. Hai una vita fuori da qui? Domanda retorica."
+    : pPres <= 3 ? "Sul podio delle presenze: il divano ormai ha la tua forma."
+    : pPres <= Math.ceil(n / 2) ? "Presenza fissa. Quando manchi, se ne accorgono. Più o meno."
+    : "Poche partite, ma buone. Si spera. La console ti aspetta.";
+  schermate.push({ chiave: "partite", tema: 1, sopra: "Hai giocato", grande: String(s.pg), unita: "partite",
+    frase: frasePres,
+    righe: [{ etichetta: "Presenze in rosa", valore: wOrdinale(pPres) },
+            { etichetta: "Ore in campo", valore: `circa ${ore}` }],
+    nota: ore >= 24 ? `Sono più di ${Math.floor(ore / 24)} giorni interi. Senza pause per il bagno.` : `Sono ${ore} ore. Un weekend lungo, ma col pad in mano.` });
+
+  // Gol e assist
+  const gpp = s.gol / s.pg, app = s.assist / s.pg;
+  const pGol = wPosto("gol", nome), pAss = wPosto("assist", nome);
+  const fraseGol = gpp >= 0.6 ? "Davanti alla porta sei una sentenza. I portieri avversari ti sognano di notte, e non sono bei sogni."
+    : gpp >= 0.35 ? "Bottino da attaccante vero. Il portiere avversario ormai ti saluta per nome."
+    : gpp >= 0.15 ? "Il gol c'è, ogni tanto. Come il bus notturno: arriva, ma non chiedere quando."
+    : app >= 0.15 ? "Segni poco ma fai segnare: il gol lo regali, come a Natale."
+    : "Il gol per te è un concetto filosofico. Ma non sei lì per quello. Speriamo.";
+  schermate.push({ chiave: "gol", tema: 2, sopra: "Hai segnato", grande: String(s.gol), unita: "gol",
+    frase: fraseGol,
+    righe: [{ etichetta: "Assist", valore: String(s.assist) },
+            { etichetta: "Marcatori in rosa", valore: wOrdinale(pGol) },
+            { etichetta: "Assistman in rosa", valore: wOrdinale(pAss) }] });
+
+  // Voto e migliore in campo
+  const fraseVoto = s.voto >= 7.5 ? "Media da titolare inamovibile. Il mister non ti toglierebbe neanche se lo implorassi."
+    : s.voto >= 7.2 ? "Solido. Uno di quelli che non fanno notizia perché non sbagliano quasi mai."
+    : s.voto >= 7.0 ? "Sufficienza piena, con qualche lampo e qualche serata da dimenticare in fretta."
+    : "Il voto dice «si può fare di più». La pagella dice «si impegna».";
+  const fraseMom = s.mom >= 20 ? `${s.mom} volte migliore in campo: la statuetta ormai la tieni in salotto.`
+    : s.mom >= 5 ? `${s.mom} volte migliore in campo. Non tutte le sere, ma quelle giuste.`
+    : s.mom >= 1 ? (s.mom === 1 ? "Migliore in campo una volta. Incorniciala." : `Migliore in campo ${s.mom} volte. Incorniciale.`)
+    : "Migliore in campo: mai. La giuria è severa, ma non è finita.";
+  schermate.push({ chiave: "voto", tema: 3, sopra: "Voto medio", grande: wUno(s.voto), unita: "in pagella",
+    frase: fraseVoto, nota: fraseMom,
+    righe: [{ etichetta: "Migliore in campo", valore: String(s.mom) },
+            { etichetta: "Voto in rosa", valore: wOrdinale(wPosto("voto", nome)) }] });
+
+  // La partita della vita: voto piu' alto, poi gol+assist, poi la prima.
+  let meglio = 0;
+  s.righe.forEach((p, i) => {
+    const q = s.righe[meglio];
+    if(wNum(p.rating) > wNum(q.rating) || (wNum(p.rating) === wNum(q.rating) && wNum(p.goals) + wNum(p.assists) > wNum(q.goals) + wNum(q.assists))) meglio = i;
+  });
+  const pm = s.partite[meglio], pr = s.righe[meglio];
+  const esitoPm = wEsito(pm);
+  schermate.push({ chiave: "partita", tema: 4, sopra: "La partita della vita", grande: wUno(wNum(pr.rating)), unita: "di voto",
+    frase: esitoPm === "V" ? "Quella sera eri ingiocabile. Gli avversari stanno ancora cercando il pallone."
+         : esitoPm === "P" ? "Partita da incorniciare, risultato da dimenticare: un pareggio. Il calcio sa essere ingrato."
+         : "Voto altissimo e sconfitta lo stesso. Il calcio è crudele, e tu lo sai meglio di tutti.",
+    righe: [{ etichetta: "Contro", valore: pm.opponent_name },
+            { etichetta: "Risultato", valore: `${pm.goals_for}-${pm.goals_against}` },
+            { etichetta: "Gol e assist", valore: `${wNum(pr.goals)} + ${wNum(pr.assists)}` },
+            { etichetta: "Quando", valore: wData(pm.played_at) }] });
+
+  // La coppia fissa: il compagno con cui hai giocato di piu'; e il portafortuna, quello con cui
+  // vinci di piu' (almeno WRAPPED_MIN_COPPIA partite insieme). La schermata la apre la coppia
+  // fissa perche' il portafortuna, al 22/12/2026, era lo stesso per quasi tutti.
+  const mioPct = s.vittoriePct;
+  const coppie = WRAPPED_ROSA.filter(x => x.nome !== nome)
+    .map(x => ({ nome: x.nome, ...wInsieme(nome, x.nome) }))
+    .filter(c => c.pg >= WRAPPED_MIN_COPPIA);
+  if(coppie.length){
+    const fort = coppie.slice().sort((a, b) => (b.vinte / b.pg) - (a.vinte / a.pg) || b.pg - a.pg || (a.nome < b.nome ? -1 : 1))[0];
+    const fisso = coppie.slice().sort((a, b) => b.pg - a.pg || (a.nome < b.nome ? -1 : 1))[0];
+    const pctFisso = wPct(fisso.vinte, fisso.pg);
+    schermate.push({ chiave: "compagno", tema: 5, sopra: "La tua coppia fissa", grande: fisso.nome, unita: `${fisso.pg} partite insieme`,
+      frase: pctFisso >= mioPct + 3 ? "In coppia vincete di più. Non separatevi, nemmeno a cena."
+           : pctFisso <= mioPct - 3 ? "Vi volete bene, si vede. Il tabellino un po' meno."
+           : "Inseparabili. Come il pad e il caricabatterie: uno senza l'altro dura poco.",
+      righe: [{ etichetta: "Vittorie insieme", valore: `${pctFisso}%` },
+              { etichetta: "Il portafortuna", valore: fort.nome },
+              { etichetta: "Vittorie col portafortuna", valore: `${wPct(fort.vinte, fort.pg)}%` }] });
+  }
+
+  // Le ore piccole
+  const pctNotte = wPct(s.notte, s.pgArchivio), pNotte = wPosto(x => x.notte / x.pgArchivio, nome);
+  schermate.push({ chiave: "notte", tema: 6, sopra: "Dopo mezzanotte", grande: `${pctNotte}%`, unita: "delle tue partite",
+    // La frase va per posizione e non per percentuale: dopo mezzanotte gioca mezza rosa
+    // (misurato il 22/12/2026, tutti fra il 40 e il 60%), una soglia fissa direbbe a tutti
+    // la stessa cosa.
+    frase: pNotte <= 3 ? "Il tuo calcio comincia quando gli altri dormono. Il vicinato ringrazia."
+         : pNotte > n - 3 ? "A mezzanotte sei fra i primi ad andare a letto. Il più saggio della rosa, forse."
+         : "Fai l'una con disinvoltura. Il caffè del mattino un po' meno.",
+    righe: [{ etichetta: "Nottambulo in rosa", valore: wOrdinale(pNotte) }] });
+
+  // Serie
+  const sv = wSerie(s.partite, m => m.win), ss = wSerie(s.partite, m => m.loss);
+  schermate.push({ chiave: "serie", tema: 7, sopra: "La striscia più bella", grande: String(sv.n), unita: sv.n === 1 ? "vittoria di fila" : "vittorie di fila",
+    frase: sv.n >= 8 ? "Una striscia così, per un po', vi ha fatti sentire imbattibili. Per un po'."
+         : sv.n >= 5 ? "Una bella cavalcata. Poi è arrivato qualcuno a rovinare la festa."
+         : "Non lunghissima, ma conta anche questa. Le strisce lunghe sono sopravvalutate.",
+    righe: [{ etichetta: "Finita il", valore: sv.fine ? wData(sv.fine) : "-" },
+            { etichetta: "La serie nera", valore: `${ss.n} ${ss.n === 1 ? "sconfitta" : "sconfitte"}` }],
+    nota: ss.n >= 5 ? "Quella delle sconfitte di fila la dimentichiamo insieme. Pronti? Già fatto." : "" });
+
+  // Il personaggio
+  const top3Pres = pPres <= 3;
+  const segni = [];
+  if(pNotte <= 3) segni.push("Nottambulo");
+  if(s.rossi >= 5) segni.push("Fumantino");
+  if(top3Pres) segni.push("Stakanovista");
+  if(s.mom >= 20) segni.push("Uomo partita");
+  if(mioPct >= wPct(wNum((DATA.latest || {}).wins), wNum((DATA.latest || {}).games_played)) + 5) segni.push("Portafortuna");
+  const tipo = gpp >= 0.5 && app >= 0.5 ? ["Il Fuoriclasse", "Fai tutto tu: segni, fai segnare, e probabilmente porti anche le bibite."]
+    : gpp >= 0.5 ? ["Il Bomber", "Vedi la porta anche bendato. Il resto del campo è un dettaglio."]
+    : app >= 0.4 ? ["Il Regista", "Gli altri segnano, tu firmi. Il merito è tuo, ma lo sai solo tu (e adesso tutti)."]
+    : gpp >= 0.25 ? ["L'Incursore", "Arrivi da dietro quando nessuno se lo aspetta. Nemmeno tu, a volte."]
+    : gruppo === "DIFENSORI" || gruppo === "PORTIERI" ? ["Il Muro", "Da lì non si passa. O almeno, non sempre e non gratis."]
+    : s.mom >= 10 ? ["L'Uomo Ovunque", "Non segni molto, ma il migliore in campo lo prendi lo stesso. Mistero."]
+    : ["Il Polmone", "Corri, recuperi, ricominci. Il lavoro sporco qualcuno lo deve fare, e quel qualcuno sei tu."];
+  schermate.push({ chiave: "tipo", tema: 8, sopra: "Il tuo personaggio", grande: tipo[0], unita: segni.join(" · "),
+    frase: tipo[1],
+    righe: [{ etichetta: "Partite", valore: String(s.pg) }, { etichetta: "Gol", valore: String(s.gol) },
+            { etichetta: "Assist", valore: String(s.assist) }, { etichetta: "Voto", valore: wUno(s.voto) },
+            { etichetta: "Vittorie", valore: `${mioPct}%` }] });
+  return schermate;
+}
+
+// ---------------------------------------------------------------- Il wrapped della squadra
+function wrappedSquadra(){
+  const P = WRAPPED_PARTITE;
+  if(!P.length) return [];
+  // Partite, bilancio e gol sono quelli della Home (DATA.latest, i contatori di EA gia'
+  // corretti per il fuori stagione), non la somma dell'archivio: stessa ragione dei giocatori.
+  const L = DATA.latest || {};
+  const N = wNum(L.games_played), V = wNum(L.wins), Pa = wNum(L.ties), S = wNum(L.losses);
+  const gf = wNum(L.goals), gs = wNum(L.goals_against);
+  const ids = new Set(P.map(m => m.match_id));
+  const serate = (DATA.serate || []).filter(s => s.matchIds.some(id => ids.has(id)));
+  const secondi = P.reduce((t, m) => t + Math.max(0, ...wRighe(m).map(p => wNum(p.seconds_played))), 0);
+  const ore = wOre(secondi);
+  const schermate = [];
+
+  schermate.push({ chiave: "sq_copertina", tema: 0, sopra: `Lentoni Wrapped · ${WRAPPED_TITOLO}`, grande: "Lentoni", unita: "la stagione della squadra",
+    frase: "Mettetevi comodi: è stata lunga, rumorosa e piena di gol. Da tutte e due le parti." });
+
+  schermate.push({ chiave: "sq_partite", tema: 1, sopra: "Quest'anno avete giocato", grande: String(N), unita: "partite",
+    frase: `In ${serate.length} serate. Le vostre famiglie ne sono consapevoli e hanno smesso di chiedere.`,
+    righe: [{ etichetta: "Ore in campo", valore: `circa ${ore}` }, { etichetta: "Cioè", valore: `${Math.round(ore / 24)} giorni interi` }] });
+
+  const pctV = wPct(V, N);
+  schermate.push({ chiave: "sq_bilancio", tema: 2, sopra: "Il bilancio", grande: `${pctV}%`, unita: "di partite vinte",
+    frase: V > S ? "Più vittorie che sconfitte: in Italia si chiama stagione positiva, e si festeggia."
+                 : "Più sconfitte che vittorie. Ma vuoi mettere il divertimento?",
+    righe: [{ etichetta: "Vinte", valore: String(V) }, { etichetta: "Pareggiate", valore: String(Pa) }, { etichetta: "Perse", valore: String(S) }] });
+
+  schermate.push({ chiave: "sq_gol", tema: 3, sopra: "Gol segnati", grande: String(gf), unita: "gol",
+    frase: gf > gs ? `E ${gs} subiti. Lo spettacolo è garantito, la difesa un po' meno.` : `E ${gs} subiti. La difesa era in ferie, va detto.`,
+    righe: [{ etichetta: "Subiti", valore: String(gs) }, { etichetta: "Fatti a partita", valore: wUno(gf / N) }, { etichetta: "Subiti a partita", valore: wUno(gs / N) }] });
+
+  // La serata piu' lunga: piu' partite; a parita' la prima.
+  const lunga = serate.slice().reverse().reduce((a, s) => !a || s.matchIds.length > a.matchIds.length ? s : a, null);
+  if(lunga){
+    const suoi = P.filter(m => lunga.matchIds.includes(m.match_id));
+    const v = suoi.filter(m => m.win).length;
+    schermate.push({ chiave: "sq_serata", tema: 4, sopra: "La serata più lunga", grande: String(lunga.matchIds.length), unita: "partite in una notte",
+      frase: `Il ${lunga.giorno}, dalle ${lunga.inizio} alle ${lunga.fine}. A un certo punto qualcuno ha detto «ultima». Ha mentito.`,
+      righe: [{ etichetta: "Vinte quella sera", valore: String(v) }] });
+  }
+
+  // La goleada e la batosta: scarto piu' grande, a parita' piu' gol fatti (o subiti), poi la prima.
+  const scarto = m => wNum(m.goals_for) - wNum(m.goals_against);
+  const goleada = P.reduce((a, m) => !a || scarto(m) > scarto(a) || (scarto(m) === scarto(a) && wNum(m.goals_for) > wNum(a.goals_for)) ? m : a, null);
+  const batosta = P.reduce((a, m) => !a || scarto(m) < scarto(a) || (scarto(m) === scarto(a) && wNum(m.goals_against) > wNum(a.goals_against)) ? m : a, null);
+  schermate.push({ chiave: "sq_goleada", tema: 5, sopra: "La goleada", grande: `${goleada.goals_for}-${goleada.goals_against}`, unita: `contro ${goleada.opponent_name}`,
+    frase: `Il ${wData(goleada.played_at)}. C'è chi la racconta ancora, e ogni volta i gol aumentano.`,
+    righe: [{ etichetta: "La batosta", valore: `${batosta.goals_for}-${batosta.goals_against}` },
+            { etichetta: "Contro", valore: batosta.opponent_name },
+            { etichetta: "Quando", valore: wData(batosta.played_at) }],
+    nota: "Di quella sotto non parla nessuno. Infatti non ne stiamo parlando." });
+
+  // I numeri uno della rosa
+  const re = (chiave, testo, fmt) => { const p = wPrimo(chiave); return { etichetta: testo, valore: `${p.nome} · ${(fmt || String)(p[chiave])}` }; };
+  const bomber = wPrimo("gol");
+  schermate.push({ chiave: "sq_podio", tema: 6, sopra: "I numeri uno", grande: bomber.nome, unita: `capocannoniere con ${bomber.gol} gol`,
+    frase: "Gli altri premi della stagione. Chi non c'è, si consoli: l'anno prossimo è un altro anno.",
+    righe: [re("assist", "Re degli assist"), re("mom", "Più volte migliore in campo"), re("pg", "Il più presente"), re("voto", "Voto medio più alto", wUno), re("rossi", "Più cartellini rossi")] });
+
+  // Il mese d'oro e quello da dimenticare.
+  const mesi = {};
+  P.forEach(m => { const k = wMese(m.played_at); (mesi[k] = mesi[k] || { k, pg: 0, v: 0 }).pg++; if(m.win) mesi[k].v++; });
+  const validi = Object.values(mesi).filter(x => x.pg >= WRAPPED_MIN_MESE);
+  if(validi.length >= 2){
+    const ord = validi.slice().sort((a, b) => b.v / b.pg - a.v / a.pg || a.k - b.k);
+    const oro = ord[0], buio = ord[ord.length - 1];
+    schermate.push({ chiave: "sq_mese", tema: 7, sopra: "Il mese d'oro", grande: WRAPPED_MESI[oro.k], unita: `${wPct(oro.v, oro.pg)}% di vittorie`,
+      frase: `E poi c'è stato ${WRAPPED_MESI[buio.k]}: ${wPct(buio.v, buio.pg)}% di vittorie. Facciamo finta che fosse colpa del server.`,
+      righe: [{ etichetta: `Partite a ${WRAPPED_MESI[oro.k]}`, valore: String(oro.pg) }, { etichetta: `Partite a ${WRAPPED_MESI[buio.k]}`, valore: String(buio.pg) }] });
+  }
+
+  // La coppia d'oro: la coppia della rosa che vince di piu' insieme.
+  const coppie = [];
+  WRAPPED_ROSA.forEach((a, i) => WRAPPED_ROSA.slice(i + 1).forEach(b => {
+    const c = wInsieme(a.nome, b.nome);
+    if(c.pg >= WRAPPED_MIN_COPPIA) coppie.push({ a: a.nome < b.nome ? a.nome : b.nome, b: a.nome < b.nome ? b.nome : a.nome, ...c });
+  }));
+  if(coppie.length){
+    coppie.sort((x, y) => y.vinte / y.pg - x.vinte / x.pg || y.pg - x.pg || (x.a + x.b < y.a + y.b ? -1 : 1));
+    const c = coppie[0];
+    schermate.push({ chiave: "sq_coppia", tema: 8, sopra: "La coppia d'oro", grande: `${c.a} + ${c.b}`, unita: `${wPct(c.vinte, c.pg)}% di vittorie insieme`,
+      frase: "Quando giocano tutti e due, gli avversari dovrebbero preoccuparsi. Statisticamente.",
+      righe: [{ etichetta: "Partite insieme", valore: String(c.pg) }, { etichetta: "Vinte", valore: String(c.vinte) }] });
+  }
+
+  // Il portafortuna: chi fa salire di piu' le vittorie quando c'e' (almeno WRAPPED_MIN_COPPIA
+  // partite con e senza).
+  const conSenza = WRAPPED_ROSA.map(x => {
+    const con = x.partite, senza = P.filter(m => !wRighe(m).some(p => p.player_name === x.nome));
+    return { nome: x.nome, con: con.length, senza: senza.length,
+             pCon: con.filter(m => m.win).length / (con.length || 1), pSenza: senza.filter(m => m.win).length / (senza.length || 1) };
+  }).filter(x => x.con >= WRAPPED_MIN_COPPIA && x.senza >= WRAPPED_MIN_COPPIA);
+  if(conSenza.length){
+    const f = conSenza.sort((a, b) => (b.pCon - b.pSenza) - (a.pCon - a.pSenza) || (a.nome < b.nome ? -1 : 1))[0];
+    schermate.push({ chiave: "sq_portafortuna", tema: 2, sopra: "Il portafortuna", grande: f.nome, unita: `${Math.round(100 * f.pCon)}% di vittorie quando c'è`,
+      frase: `Quando manca, ${Math.round(100 * f.pSenza)}%. Una maglia a vita, subito.`,
+      righe: [{ etichetta: "Partite giocate", valore: String(f.con) }, { etichetta: "Partite senza", valore: String(f.senza) }] });
+  }
+
+  schermate.push({ chiave: "sq_fine", tema: 0, sopra: "Fine della stagione. Per ora.", grande: "Alla prossima", unita: "serata",
+    frase: "Si comincia alle 22, come sempre. Cioè alle 22:40.", nota: "Ognuno ha il suo wrapped: cerca il tuo nome qui sotto." });
+  return schermate;
+}
+
+// Chi ha un wrapped: la rosa, in ordine di partite giocate.
+const WRAPPED_GIOCATORI = WRAPPED_ROSA.slice().sort((a, b) => b.pg - a.pg || (a.nome < b.nome ? -1 : 1))
+  .map(s => ({ nome: s.nome, gruppo: gruppoGiocatore(s.nome), partite: s.pg }));
+
+// Il lettore delle storie: vedi wrapped_dati.js per il contenuto.
+// Banner in cima alla Home + storie a schermo intero. Tutti i testi delle schermate arrivano
+// gia' resi sicuri da wrapped_dati.js: si inseriscono con innerHTML, senza riscaparli.
+(function(){
+  if(typeof WRAPPED_ATTIVO === "undefined" || !WRAPPED_ATTIVO) return;
+
+  const SQUADRA = "__squadra__";
+  const DURATA = 7000;                 // ms per schermata
+  const COLORI_RUOLO = {
+    PORTIERI: ["#ffd23f", "#ff8a00"],
+    DIFENSORI: ["#3ad1ff", "#2d6bff"],
+    CENTROCAMPISTI: ["#d4ff3d", "#1ed760"],
+    ESTERNI: ["#c59bff", "#f72585"],
+    TREQUARTISTA: ["#ffb03a", "#ff2e88"],
+    ATTACCANTI: ["#ff5a5a", "#ff9e00"]
+  };
+  const GIOCATORI = (typeof WRAPPED_GIOCATORI !== "undefined" && WRAPPED_GIOCATORI) || [];
+
+  // Testo semplice da una stringa gia' in HTML (per etichette aria e per misurare).
+  const tmp = document.createElement("div");
+  function testo(html){ tmp.innerHTML = html == null ? "" : String(html); return tmp.textContent || ""; }
+  function iniziali(nome){
+    const parti = testo(nome).split(/[^A-Za-zÀ-ÿ]+/).filter(Boolean);
+    if(!parti.length) return testo(nome).slice(0, 2).toUpperCase() || "?";
+    if(parti.length === 1) return parti[0].slice(0, 2).toUpperCase();
+    return (parti[0][0] + parti[1][0]).toUpperCase();
+  }
+  function gradiente(gruppo){
+    const c = COLORI_RUOLO[gruppo] || ["#9aa7ff", "#5b6cff"];
+    return `linear-gradient(135deg, ${c[0]}, ${c[1]})`;
+  }
+  // Dimensione del numero/nome grande, in centesimi della larghezza della scheda.
+  function misuraGrande(html){
+    const t = testo(html).trim();
+    const lunga = Math.max(1, ...t.split(/\s+/).map(p => p.length));
+    let cq = Math.min(30, 86 / (lunga * 0.62));
+    if(t.length > 14) cq = Math.min(cq, 14);
+    if(t.length > 24) cq = Math.min(cq, 11.5);
+    return Math.max(7, Math.round(cq * 10) / 10);
+  }
+
+  // ---------- Banner ----------
+  const sez = document.getElementById("wrapped");
+  if(!sez) return;
+  const avatar = GIOCATORI.map(g =>
+    `<li><button type="button" class="wr-avatar" aria-label="Wrapped di ${g.nome}">
+      <span class="wr-tondo" style="background:${gradiente(g.gruppo)}"><span>${iniziali(g.nome)}</span></span>
+      <span class="wr-nome">${g.nome}</span>
+    </button></li>`).join("");
+  sez.innerHTML = `
+    <div class="wr-banner">
+      <div class="wr-banner-forme" aria-hidden="true"><span></span><span></span><span></span></div>
+      <div class="wr-banner-testa">
+        <div class="wr-banner-tit">
+          <div class="wr-marchio"><span class="wr-logo">Lentoni Wrapped</span><span class="wr-badge">${WRAPPED_TITOLO}</span></div>
+          <p class="wr-motto">La stagione, a schermate.</p>
+        </div>
+        <button type="button" class="wr-btn-squadra"><span class="wr-play" aria-hidden="true"></span>Wrapped di squadra</button>
+      </div>
+      ${GIOCATORI.length ? `<div class="wr-rosa-tit">Il tuo wrapped</div>
+      <ul class="wr-rosa">${avatar}</ul>` : ""}
+    </div>`;
+  sez.querySelector(".wr-btn-squadra").dataset.wrapped = SQUADRA;
+  sez.querySelectorAll(".wr-avatar").forEach((b, i) => { b.dataset.wrapped = GIOCATORI[i].nome; });
+  sez.removeAttribute("hidden");
+  sez.addEventListener("click", e => {
+    const b = e.target.closest ? e.target.closest("[data-wrapped]") : null;
+    if(!b || !sez.contains(b)) return;
+    const v = b.dataset.wrapped;
+    if(v === SQUADRA) apri(SQUADRA, b);
+    else { const g = GIOCATORI.find(x => x.nome === v); if(g) apri(g.nome, b); }
+  });
+
+  // ---------- Lettore ----------
+  const ov = document.createElement("div");
+  ov.id = "wrappedStorie";
+  ov.className = "wr-storie";
+  ov.setAttribute("role", "dialog");
+  ov.setAttribute("aria-modal", "true");
+  ov.setAttribute("aria-label", "Lentoni Wrapped");
+  ov.tabIndex = -1;
+  ov.hidden = true;
+  ov.innerHTML = `
+    <div class="wr-velo" aria-hidden="true"></div>
+    <button type="button" class="wr-freccia wr-freccia-prec" aria-label="Schermata precedente"><span aria-hidden="true"></span></button>
+    <div class="wr-scheda">
+      <div class="wr-slides"></div>
+      <div class="wr-cima">
+        <div class="wr-barre" aria-hidden="true"></div>
+        <div class="wr-testa">
+          <span class="wr-mini" aria-hidden="true"></span>
+          <span class="wr-chi"></span>
+          <button type="button" class="wr-chiudi" aria-label="Chiudi"><span aria-hidden="true">×</span></button>
+        </div>
+      </div>
+    </div>
+    <button type="button" class="wr-freccia wr-freccia-succ" aria-label="Schermata successiva"><span aria-hidden="true"></span></button>`;
+  document.body.appendChild(ov);
+  const scheda = ov.querySelector(".wr-scheda");
+  const boxSlides = ov.querySelector(".wr-slides");
+  const boxBarre = ov.querySelector(".wr-barre");
+  const elChi = ov.querySelector(".wr-chi");
+  const elMini = ov.querySelector(".wr-mini");
+
+  const st = { aperto: false, slides: [], i: 0, trascorso: 0, ultimo: 0, raf: 0,
+               pausa: false, nascosto: false, opener: null, chi: null, overflow: null, giu: null };
+
+  function htmlSlide(s, k, n, ultima){
+    const righe = (s.righe || []).map((r, j) =>
+      `<div class="w-riga" style="--j:${j}"><span class="w-etichetta">${r.etichetta}</span><span class="w-valore">${r.valore}</span></div>`).join("");
+    const tema = ((Number(s.tema) || 0) % 9 + 9) % 9;
+    return `<section class="wr-slide wr-t${tema} wr-l${k % 3}" data-chiave="${s.chiave}" role="group"
+        aria-roledescription="schermata" aria-label="${k + 1} di ${n}" aria-hidden="true">
+      <div class="wr-forme" aria-hidden="true"><span class="wr-f1"></span><span class="wr-f2"></span><span class="wr-f3"></span><span class="wr-f4"></span></div>
+      <div class="wr-corpo">
+        ${s.sopra ? `<div class="w-sopra">${s.sopra}</div>` : ""}
+        <div class="w-grande" style="--wg:${misuraGrande(s.grande)}">${s.grande == null ? "" : s.grande}</div>
+        ${s.unita ? `<div class="w-unita">${s.unita}</div>` : ""}
+        ${s.frase ? `<p class="w-frase">${s.frase}</p>` : ""}
+        ${righe ? `<div class="w-righe${(s.righe || []).length === 1 ? " w-righe-uno" : ""}">${righe}</div>` : ""}
+        ${s.nota ? `<div class="w-nota">${s.nota}</div>` : ""}
+        ${ultima ? `<div class="wr-fine"><button type="button" class="wr-ricomincia">Ricomincia</button><button type="button" class="wr-fine-chiudi">Chiudi</button></div>` : ""}
+      </div>
+    </section>`;
+  }
+
+  function apri(chi, opener){
+    let dati = null;
+    try { dati = chi === SQUADRA ? wrappedSquadra() : wrappedGiocatore(chi); } catch(err){ console.error("wrapped", err); }
+    if(!dati || !dati.length) return false;
+    if(st.aperto) chiudi(true);
+    st.slides = dati; st.chi = chi; st.i = 0;
+    st.opener = opener || (document.activeElement !== document.body ? document.activeElement : null);
+    const n = dati.length;
+    boxSlides.innerHTML = dati.map((s, k) => htmlSlide(s, k, n, k === n - 1)).join("");
+    boxBarre.innerHTML = dati.map(() => `<span class="wr-barra"><i></i></span>`).join("");
+    const g = GIOCATORI.find(x => x.nome === chi);
+    elChi.innerHTML = chi === SQUADRA ? `Lentoni <em>· ${WRAPPED_TITOLO}</em>` : `${chi} <em>· ${WRAPPED_TITOLO}</em>`;
+    elMini.textContent = chi === SQUADRA ? "L" : iniziali(chi);
+    elMini.style.background = chi === SQUADRA ? "linear-gradient(135deg,#ff2e88,#7b2ff7)" : gradiente(g && g.gruppo);
+    ov.setAttribute("aria-label", chi === SQUADRA ? "Wrapped di squadra" : `Wrapped di ${testo(chi)}`);
+    st.overflow = [document.documentElement.style.overflow, document.body.style.overflow];
+    document.documentElement.style.overflow = "hidden";
+    document.body.style.overflow = "hidden";
+    ov.hidden = false;
+    ov.classList.add("aperto");
+    st.aperto = true; st.pausa = false;
+    vai(0);
+    try { ov.focus({ preventScroll: true }); } catch(e){ ov.focus(); }
+    avvia();
+    return true;
+  }
+
+  function chiudi(silenzioso){
+    if(!st.aperto) return;
+    st.aperto = false;
+    ferma();
+    ov.classList.remove("aperto", "wr-in-pausa");
+    ov.hidden = true;
+    boxSlides.innerHTML = ""; boxBarre.innerHTML = "";
+    if(st.overflow){
+      document.documentElement.style.overflow = st.overflow[0];
+      document.body.style.overflow = st.overflow[1];
+      st.overflow = null;
+    }
+    const o = st.opener; st.opener = null;
+    if(!silenzioso && o && typeof o.focus === "function" && document.contains(o)){
+      try { o.focus({ preventScroll: true }); } catch(e){ o.focus(); }
+    }
+  }
+
+  function vai(k){
+    const n = st.slides.length;
+    if(!n) return;
+    st.i = Math.max(0, Math.min(n - 1, k));
+    st.trascorso = 0;
+    boxSlides.querySelectorAll(".wr-slide").forEach((el, j) => {
+      const on = j === st.i;
+      el.classList.toggle("attiva", on);
+      el.setAttribute("aria-hidden", on ? "false" : "true");
+      if(on){ const c = el.querySelector(".wr-corpo"); if(c) c.scrollTop = 0; }
+    });
+    boxBarre.querySelectorAll(".wr-barra").forEach((b, j) => {
+      b.classList.toggle("piena", j < st.i);
+      const bar = b.firstChild;
+      if(bar) bar.style.transform = `scaleX(${j < st.i ? 1 : 0})`;
+    });
+    ov.classList.toggle("wr-ultima", st.i === n - 1);
+    ov.classList.toggle("wr-prima", st.i === 0);
+    const tema = ((Number(st.slides[st.i].tema) || 0) % 9 + 9) % 9;
+    ov.classList.toggle("wr-chiaro", tema === 5 || tema === 8);
+  }
+  function avanti(){ if(!st.aperto) return; if(st.i >= st.slides.length - 1) chiudi(); else vai(st.i + 1); }
+  function indietro(){ if(!st.aperto) return; vai(st.i - 1); }
+
+  // Avanzamento automatico: si accumula il tempo solo mentre non e' in pausa.
+  const ora = () => (window.performance && performance.now) ? performance.now() : Date.now();
+  const prossimo = cb => window.requestAnimationFrame ? window.requestAnimationFrame(cb) : setTimeout(() => cb(ora()), 50);
+  const annulla = id => window.cancelAnimationFrame ? window.cancelAnimationFrame(id) : clearTimeout(id);
+  function avvia(){ ferma(); st.ultimo = ora(); st.raf = prossimo(passo); }
+  function ferma(){ if(st.raf) annulla(st.raf); st.raf = 0; }
+  function passo(){
+    if(!st.aperto) return;
+    const t = ora();
+    const dt = Math.min(100, Math.max(0, t - st.ultimo));
+    st.ultimo = t;
+    const fermo = st.pausa || st.nascosto || st.i >= st.slides.length - 1 && st.trascorso >= DURATA;
+    if(!fermo) st.trascorso += dt;
+    const b = boxBarre.children[st.i];
+    if(b && b.firstChild) b.firstChild.style.transform = `scaleX(${Math.min(1, st.trascorso / DURATA)})`;
+    // All'ultima schermata non si chiude da solo: restano Ricomincia / Chiudi.
+    if(st.trascorso >= DURATA && st.i < st.slides.length - 1){ vai(st.i + 1); }
+    st.raf = prossimo(passo);
+  }
+  function pausa(on){ st.pausa = on; ov.classList.toggle("wr-in-pausa", on); }
+
+  // Tocchi: destra 2/3 avanti, sinistra 1/3 indietro; trascinamento orizzontale = scorrere;
+  // tenere premuto = pausa.
+  scheda.addEventListener("pointerdown", e => {
+    if(e.button > 0 || (e.target.closest && e.target.closest("button"))) return;
+    st.giu = { x: e.clientX, y: e.clientY, t: ora(), id: e.pointerId };
+    pausa(true);
+  });
+  function su(e, annullato){
+    const g = st.giu; st.giu = null;
+    if(!g) return;
+    pausa(false);
+    if(annullato) return;
+    const dx = e.clientX - g.x, dy = e.clientY - g.y, dur = ora() - g.t;
+    if(Math.abs(dx) > 45 && Math.abs(dx) > Math.abs(dy) * 1.3){ if(dx < 0) avanti(); else indietro(); return; }
+    if(dur > 450 || Math.abs(dx) > 12 || Math.abs(dy) > 12) return;   // pressione lunga o scorrimento
+    if(e.target.closest && e.target.closest("button")) return;
+    let r = null;
+    try { r = scheda.getBoundingClientRect(); } catch(err){ r = null; }
+    const sx = r && r.width ? r.left : 0;
+    const w = r && r.width ? r.width : (window.innerWidth || 1);
+    if(e.clientX - sx < w / 3) indietro(); else avanti();
+  }
+  scheda.addEventListener("pointerup", e => su(e, false));
+  scheda.addEventListener("pointercancel", e => su(e, true));
+  scheda.addEventListener("contextmenu", e => { if(st.aperto) e.preventDefault(); });
+
+  ov.addEventListener("click", e => {
+    const t = e.target;
+    if(!t.closest) return;
+    if(t.closest(".wr-chiudi") || t.closest(".wr-fine-chiudi")) chiudi();
+    else if(t.closest(".wr-ricomincia")) vai(0);
+    else if(t.closest(".wr-freccia-prec")) indietro();
+    else if(t.closest(".wr-freccia-succ")) avanti();
+    else if(t.classList.contains("wr-velo")) chiudi();
+  });
+
+  document.addEventListener("keydown", e => {
+    if(!st.aperto) return;
+    const k = e.key;
+    if(k === "Escape"){ e.preventDefault(); chiudi(); }
+    else if(k === "ArrowRight"){ e.preventDefault(); avanti(); }
+    else if(k === "ArrowLeft"){ e.preventDefault(); indietro(); }
+    else if(k === " " || k === "Spacebar"){
+      if(e.target.closest && e.target.closest("button") && e.target !== ov) return;
+      e.preventDefault(); avanti();
+    }
+    else if(k === "Tab"){
+      const vis = Array.prototype.filter.call(ov.querySelectorAll("button"), b =>
+        !b.closest(".wr-slide:not(.attiva)") &&
+        (b.offsetParent !== null || !window.getComputedStyle || getComputedStyle(b).display !== "none"));
+      if(!vis.length) return;
+      const a = vis.indexOf(document.activeElement);
+      const dove = e.shiftKey ? (a <= 0 ? vis.length - 1 : a - 1) : (a < 0 || a === vis.length - 1 ? 0 : a + 1);
+      e.preventDefault(); vis[dove].focus();
+    }
+  });
+  document.addEventListener("visibilitychange", () => { st.nascosto = document.hidden === true; });
+  window.addEventListener("hashchange", () => { if(st.aperto) chiudi(true); });
+
+  window.apriWrapped = chi => apri(chi, null);
+  window.chiudiWrapped = () => chiudi();
+  window.wrappedAvanti = avanti;
+  window.wrappedIndietro = indietro;
+})();
 </script>
 </body>
 </html>

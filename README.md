@@ -596,6 +596,9 @@ riuscito per coprire una finestra ampia, anche quando GitHub ne salta tre di fil
 | `modello/pagina.html` | Struttura della pagina, con i segnaposto `__STILE__`, `__SCRIPT__` e `__CHARTJS__`. |
 | `modello/stile.css` | Tutto il CSS. |
 | `modello/pagina.js` | Tutta la logica che gira nel browser. **File .js vero**: `node --check` lo verifica. |
+| `modello/wrapped_dati.js` | I **Wrapped**: i numeri e le frasi di ogni schermata, per la squadra e per ogni giocatore in rosa. Solo contenuto, non disegna niente. Vedi «Wrapped». |
+| `modello/wrapped.js` | Il lettore delle storie dei Wrapped e il banner in Home. Con `wrapped_dati.js` finisce nello stesso `<script>` di `pagina.js`. |
+| `modello/wrapped.css` | Lo stile dei Wrapped, in coda a `stile.css` nello stesso `<style>`. Ogni regola è limitata alla sezione e al lettore. |
 | `modello/chart.umd.min.js` | Chart.js 4.4.0, vendorizzato (non più da CDN dal 30/09/2026 — vedi sotto). |
 | `manifest.webmanifest` | Nome, colori e icone per **installare la pagina sul telefono** come un'app (vedi «La Home»). File statico: `giro.sh` non lo tocca. |
 | `icone/logo.png` | Lo stemma del club disegnato da Peppe (05/11/2026), sfondo tolto, alto 256 px: sta nel riquadro in alto a sinistra. Se non si carica, la pagina torna alle iniziali. |
@@ -627,6 +630,7 @@ riuscito per coprire una finestra ampia, anche quando GitHub ne salta tre di fil
 | `test_raccoglitore.mjs` | 76 controlli sul **raccoglitore** del telefono, con EA, GitHub e notifica finti: il file mandato passa `tasto.py`, parte solo con partite nuove (o ogni 6 ore), non chiede amichevoli, chiede 10 partite e non 5, passa lo sha e riprova dopo un 409, legge al massimo 5 avversari e solo quando manda, User-Agent onesto, la chiave mai a EA né nel registro né nella notifica; gli avvisi per l'invio e per EA (niente al primo giro fallito, la notifica dal secondo, la stessa aggiornata, «ripreso», le due notifiche separate, un comando di notifica che manca non ferma il giro). Nato il 02/12/2026, vedi «Il raccoglitore». |
 | `test_squadra.js` | 10 controlli su **Dati squadra**: per ognuno dei tre filtri (tutte, ultimo mese, ultime 10) ogni tessera della scheda e ogni riga di «Noi contro loro» rifatte sommando `DATA.matches` e `DATA.matchPlayers`, con il numero di partite che hanno i dati dell'avversario; che i filtri contino partite diverse; la carriera della squadra di ogni titolo rifatta dalle partite **della pagina di quel titolo** (index.html e `archivio/*.html`), non dai numeri che Python mette in `DATA.carriera.squadra`; il vecchio indirizzo `#riepilogo` che porta alla pagina nuova. Nato il 01/12/2026, vedi «Dati squadra». |
 | `test_grafici.js` | 9 controlli sui **grafici con le voci da scegliere** (Andamento, Due voci a confronto, Squadra nel tempo): le medie rifatte da `DATA.matches`, `DATA.matchPlayers` e `DATA.serate` con formule scritte nel test, senza funzioni della pagina, contro le tabelle «Vedi i numeri» che la pagina stampa. Tutti i casi: ogni voce × ogni finestra (10, 20, tutto) × ogni giocatore che si può scegliere × ogni serata, con la media della squadra accanto; ogni coppia del confronto con chi c'è, chi no e la mediana; ogni voce della squadra, noi e loro. Se nessuno manca dalle ultime 10 serate il test toglie un giocatore da quelle serate, perché la regola che lo esclude abbia un caso su cui sbagliare. Ci mette circa un minuto. Nato il 10/12/2026, vedi «Grafici con le voci da scegliere». |
+| `test_wrapped.js` | Controlli sui **Wrapped** rifatti da zero, come `test_indice.js`: chi ha un wrapped (la rosa, nessun altro), e per ognuno di loro e per la squadra ogni numero stampato nelle schermate (presenze, ore, gol, assist, posizioni in rosa, voto, partita della vita, coppia fissa e portafortuna, partite dopo mezzanotte, serie, mesi, goleada e batosta, numeri uno), contro conti fatti dal test su `DATA.matches` e `DATA.matchPlayers`. Nato il 22/12/2026, vedi «Wrapped». |
 | `raw/club_search.json` | Fotografia del club presa a mano, usata per stemma e regione. **Non** per la piattaforma. |
 
 ---
@@ -1738,6 +1742,59 @@ la pagina alla schermata Home come un'app a schermo intero. La CSP ammette il ma
 `manifest-src 'self'`. Niente service worker, di proposito: servirebbe solo a far funzionare
 la pagina offline, e il prezzo sarebbe una dashboard vecchia servita dalla cache dopo ogni
 aggiornamento.
+
+## Wrapped (22/12/2026)
+
+La stagione raccontata a schermate, sul modello di Spotify Wrapped: un banner in cima alla
+Home apre il wrapped di squadra o quello di un giocatore, e le schermate si sfogliano come le
+storie (tocco a destra o a sinistra, scorrimento, frecce della tastiera; Esc chiude).
+
+Le scelte, di Peppe:
+
+- **solo la stagione FC 27**: il banner c'è solo sulla pagina di quel titolo
+  (`WRAPPED_TITOLO` in `wrapped_dati.js`), non nell'archivio di FC 26;
+- **un wrapped per chi è in rosa**, cioè chi ha almeno le partite minime del titolo
+  (`MIN_GAMES_PER_TITOLO`): la stessa soglia del resto della pagina, già applicata a
+  `DATA.roster`;
+- **resta finché non lo si toglie**: nessuna data di scadenza;
+- **numeri arrotondati**: interi, e voti e medie con un decimale. Deve essere una cosa da
+  godersi, i numeri servono a scrivere il giudizio.
+
+Da dove vengono i numeri. **I totali sono gli stessi del resto della pagina**: per un
+giocatore partite, gol, assist, migliore in campo, voto, % vittorie e rossi vengono da
+`DATA.roster`, come in Giocatori; per la squadra partite, bilancio e gol da `DATA.latest`, come
+nelle schede della Home. Regola di Peppe del 22/12/2026, «se io ho 438, sui wrapped devono
+essere 438»: la prima versione li sommava dalle partite in archivio e dava 436, perché EA
+conta anche qualche partita che l'archivio non ha. Quello che esiste solo partita per partita
+— ore in campo, partite dopo mezzanotte, coppie, serie, partita della vita, mesi, serate —
+viene invece dalle **partite in archivio** (`DATA.matches`, `DATA.matchPlayers`), già pulite
+dal generatore, e le percentuali di quelle voci usano le partite in archivio come
+denominatore. `test_wrapped.js` confronta anche il wrapped di squadra con quello che le
+schede della Home stampano.
+
+Le regole, quelle che `test_wrapped.js` rifà per conto suo:
+
+- **posizione in rosa** = 1 + quanti hanno strettamente di più (a pari merito, stesso posto);
+- **partita della vita** = voto più alto, poi più gol + assist, poi la prima in ordine di tempo;
+- **coppia fissa** = il compagno con più partite insieme; **portafortuna** = quello con cui si
+  vince di più in proporzione. Tutte e due fra chi ha almeno **40 partite insieme**
+  (`WRAPPED_MIN_COPPIA`): sotto, una percentuale è rumore. La schermata apre sulla coppia
+  fissa perché al 22/12/2026 il portafortuna era lo stesso giocatore per quasi tutti — che è
+  invece diventato una schermata della squadra: chi fa salire di più le vittorie quando c'è,
+  rispetto a quando manca (almeno 40 partite con e 40 senza);
+- **dopo mezzanotte** = calcio d'inizio fra le 00:00 e le 05:59, ora italiana. La frase va per
+  posizione in rosa e non per percentuale: al 22/12/2026 tutti stavano fra il 40 e il 60%, e
+  una soglia fissa avrebbe detto a tutti la stessa cosa;
+- **mese d'oro** e mese peggiore: percentuale di vittorie, fra i mesi con almeno 20 partite;
+- **goleada** e **batosta**: lo scarto più grande, a parità più gol fatti (o subiti);
+- a parità in una classifica («i numeri uno», le coppie) vince l'ordine alfabetico;
+- il **personaggio** di fine wrapped (il Fuoriclasse, il Bomber, il Regista...) dipende da gol
+  e assist a partita e dal reparto; i segni particolari (Nottambulo, Stakanovista, Fumantino,
+  Uomo partita, Portafortuna) da soglie scritte accanto, in `wrappedGiocatore()`.
+
+Le frasi sono scritte a mano a fasce: cambiano con i numeri, ma restano frasi fisse. Se una
+fascia comincia a dire la stessa cosa a tutti, come è successo con le ore piccole, va
+cambiata la regola, non la frase.
 
 ## Novità dall'ultima serata
 
