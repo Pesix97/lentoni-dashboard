@@ -3054,6 +3054,14 @@
     {
       "serata": "2026-12-26T22:45Z",
       "partite": 2
+    },
+    {
+      "serata": "2026-12-27T15:14Z",
+      "partite": 4
+    },
+    {
+      "serata": "2026-12-27T21:22Z",
+      "partite": 11
     }
   ],
   "_serate_chiuse": [
