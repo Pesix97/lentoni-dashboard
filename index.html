@@ -2,7 +2,7 @@
 <html lang="it">
 <head>
 <meta charset="UTF-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-Mh46P6mNpKqpV9EL5Xy7UU3gmJ7tj51ya10FkCzQGQQ=' 'sha256-KSJr6VpyvtROaxtSz/xmcs1PZsJw1upAByTR/5KQi50='; style-src 'unsafe-inline'; img-src 'self' data: blob:; font-src data:; manifest-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-Mh46P6mNpKqpV9EL5Xy7UU3gmJ7tj51ya10FkCzQGQQ=' 'sha256-M918G37TqJjRQ8owOF7ym6DnqVFNpZ4U1O3So27D7jA='; style-src 'unsafe-inline'; img-src 'self' data: blob:; font-src data:; manifest-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Lentoni — Club Dashboard</title>
@@ -1209,9 +1209,6 @@ body.sheet-aperto{overflow:hidden;}
   #wrappedGrid .wrapped-card .value{font-size:15px;}
 }
 
-/* Scherzo in cima alla Home (28/12/2026): per toglierlo, via la section #chiuso. */
-#chiuso{border:2px solid var(--loss); border-radius:12px; padding:16px; color:var(--loss); font-weight:800; font-size:18px; text-align:center;}
-
 /* Wrapped: le storie della stagione (22/12/2026). Tutto qui dentro vale solo per #wrapped
    (il banner in Home) e #wrappedStorie (il lettore a schermo intero): niente altro cambia. */
 
@@ -1524,7 +1521,6 @@ body.sheet-aperto{overflow:hidden;}
 
 
 
-<section id="chiuso">CHIUSO PER ROMPIMENTO DI CAZZO</section>
 <section id="wrapped" class="wrapped-sez" hidden></section>
 <section id="homeTabs" class="home-tabs-sez">
   <div class="seg" role="tablist" aria-label="Sezioni della Home">
@@ -8173,7 +8169,7 @@ document.addEventListener("keydown", (e) => {
 // le sezioni di riepilogo generale (overview, forma, andamento); tutte le
 // altre sezioni corrispondono 1:1 a una pagina.
 const PAGE_MAP = {
-  chiuso: "home", wrapped: "home", homeTabs: "home", resoconto: "home", overview: "home", novita: "home", meseAnnuncio: "home", forma: "home", andamento: "home", condividi: "home",
+  wrapped: "home", homeTabs: "home", resoconto: "home", overview: "home", novita: "home", meseAnnuncio: "home", forma: "home", andamento: "home", condividi: "home",
   giocatori: "giocatori", carriera: "carriera", record: "record", mese: "potm",
   forza: "forza", formazione: "formazione",
   riepilogo: "squadra", avversari: "avversari", diagnosi: "diagnosi",
