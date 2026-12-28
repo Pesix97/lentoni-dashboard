@@ -1177,3 +1177,6 @@ body.sheet-aperto{overflow:hidden;}
   #wrappedGrid .wrapped-card .label{font-size:12px;}
   #wrappedGrid .wrapped-card .value{font-size:15px;}
 }
+
+/* Scherzo in cima alla Home (28/12/2026): per toglierlo, via la section #chiuso. */
+#chiuso{border:2px solid var(--loss); border-radius:12px; padding:16px; color:var(--loss); font-weight:800; font-size:18px; text-align:center;}

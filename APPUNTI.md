@@ -2101,3 +2101,9 @@ risultava senza giri. Verificato su una fonte indipendente: i 20 run da push del
 avevano tutti pubblicato il loro commit entro cinque minuti. Corretto in `battito.py`: quando
 la memoria dei giri è piena, un avvio più vecchio del primo giro rimasto non si giudica.
 Sui dati veri l'elenco passa da 30 a 0.
+
+## Banner scherzo in Home (28/12/2026)
+
+Su richiesta di Peppe la Home mostra in cima «CHIUSO PER ROMPIMENTO DI CAZZO». È uno scherzo:
+le partite si registrano come sempre. Per toglierlo: `section#chiuso` in `modello/pagina.html`,
+la voce `chiuso` in `modello/pagina.js` e la regola `#chiuso` in `modello/stile.css`.
