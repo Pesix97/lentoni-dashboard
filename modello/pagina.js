@@ -5254,6 +5254,36 @@ function giornoBreve(iso){
     </div>`).join("");
 })();
 
+// ---- Pagellone 2026 ----
+// Le pagelle ironiche di Capodanno, congelate in pagellone_2026.json come quelle di FC 26: un
+// banner in Home e una pagina sua. Il file c'e' solo per il titolo che lo dichiara.
+(function renderPagellone26(){
+  const p = DATA.pagellone2026;
+  const corpo = document.getElementById("p26Corpo"), banner = document.getElementById("pagellone26Banner");
+  if(!p || !corpo || !banner) return;
+  document.getElementById("p26BannerSub").textContent = p.sotto;
+  banner.hidden = false;
+  corpo.innerHTML = `
+    <div class="p26-testa">${p.sotto}</div>
+    <h2>${p.squadra.titolo}</h2>
+    <div class="p26-numeri">${p.squadra.numeri.map(([n, t]) => `<div><b>${n}</b>${t}</div>`).join("")}</div>
+    <div class="p26-testi">${p.squadra.testi.map(t => `<p>${t}</p>`).join("")}</div>
+    <div class="p26-gemello"><h2>${p.gemello.titolo}</h2><p>${p.gemello.testo}</p>
+      ${p.gemello.barre.map(([t, w]) => `<div class="p26-barra" style="width:${w}%">${t}</div>`).join("")}</div>
+    <h2>Le pagelle, dal più bravo al più Smilzo</h2>
+    <div class="p26-griglia">${p.giocatori.map(g => `
+      <article class="p26-card">
+        <div class="p26-riga"><div class="p26-voto">${g.voto}</div>
+          <div><h3 class="player-link" data-player="${g.nome}">${g.nome}</h3><span class="p26-ruolo">${g.ruolo}</span></div></div>
+        <div class="p26-gem">Gemello brutto: ${g.gemello}</div>
+        <div class="p26-stat">${g.stat}</div>
+        <p>${g.testo}</p>
+      </article>`).join("")}</div>
+    <p class="p26-fine">${p.chiusura}</p>
+    <p class="p26-note">Stagione FC 27, ferma alla serata del 31 dicembre 2026: non si aggiorna più. I paragoni sono
+      per ridere. Dati dei calciatori veri: ${p.fonti.map(([t, u]) => `<a href="${u}" target="_blank" rel="noopener">${t}</a>`).join(", ")}.</p>`;
+})();
+
 // ---- Serate ----
 // Le serate arrivano gia' raggruppate da Python (stessa regola di serata.py); qui si
 // ricostruisce il resto dai dati che la pagina ha comunque, senza duplicare niente.
@@ -5934,7 +5964,7 @@ document.addEventListener("keydown", (e) => {
 // le sezioni di riepilogo generale (overview, forma, andamento); tutte le
 // altre sezioni corrispondono 1:1 a una pagina.
 const PAGE_MAP = {
-  wrapped: "home", homeTabs: "home", resoconto: "home", overview: "home", novita: "home", meseAnnuncio: "home", forma: "home", andamento: "home", condividi: "home",
+  pagellone26Banner: "home", wrapped: "wrapped", pagellone26: "pagellone26", homeTabs: "home", resoconto: "home", overview: "home", novita: "home", meseAnnuncio: "home", forma: "home", andamento: "home", condividi: "home",
   giocatori: "giocatori", carriera: "carriera", record: "record", mese: "potm",
   forza: "forza", formazione: "formazione",
   riepilogo: "squadra", avversari: "avversari", diagnosi: "diagnosi",
@@ -5960,6 +5990,10 @@ const PAGES = [
   { key: "avversari", label: "Avversari", gruppo: "Squadra", d: "M4 8h13l-3.5-3.5M20 16H7l3.5 3.5" },
   { key: "squadra", label: "Dati squadra", gruppo: "Squadra", d: "M4 20V10M10 20V4M16 20v-8M22 20H2" },
   { key: "record", label: "Record", gruppo: "Squadra", d: "M8 4h8v5a4 4 0 0 1-8 0V4zM8 6H4v1a4 4 0 0 0 4 4M16 6h4v1a4 4 0 0 1-4 4M12 13v4M8 20h8" },
+  // Le due pagine di fine anno (01/01/2027). Il Wrapped era un banner in cima alla Home: il suo
+  // posto l'ha preso il Pagellone. Tutte e due solo sul titolo che raccontano (filtro sotto).
+  { key: "pagellone26", label: "Pagellone 2026", gruppo: "Il 2026", d: "M6 3h9l4 4v14H6zM14 3v5h5M9 13h7M9 17h7" },
+  { key: "wrapped", label: "Wrapped", gruppo: "Il 2026", d: "M5 4h14v16H5zM10 9l5 3-5 3z" },
   { key: "giocatori", label: "Giocatori", gruppo: "Giocatori", tab: true, d: "M9 11.5a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7zM2.5 20a6.5 6.5 0 0 1 13 0M16 4.8a3.5 3.5 0 0 1 0 6.4M18 14.2a6.5 6.5 0 0 1 3.5 5.8" },
   // POTM, "Player of the Month" come in FIFA: il giocatore del mese ha una pagina sua dal 05/11/2026.
   { key: "potm", label: "POTM", gruppo: "Giocatori", d: "M12 3l2.6 5.3 5.9.9-4.25 4.1 1 5.85L12 16.4l-5.25 2.75 1-5.85L3.5 9.2l5.9-.9z" },
@@ -5973,7 +6007,10 @@ const PAGES = [
   // altrimenti sarebbe un link che porta a una pagina vuota, esattamente quello che
   // PAGINE_TRASLOCATE esiste per evitare dall'altro lato.
   { key: "pagellone", label: "Pagellone FC26", gruppo: "Analisi", d: "M6 3h9l4 4v14H6zM14 3v5h5M9 13h7M9 17h7" },
-].filter(p => Object.values(PAGE_MAP).includes(p.key) && (p.key !== "pagellone" || DATA.pagelloneFC26));
+].filter(p => Object.values(PAGE_MAP).includes(p.key) && (p.key !== "pagellone" || DATA.pagelloneFC26)
+  && (p.key !== "pagellone26" || DATA.pagellone2026)
+  // Il titolo e' lo stesso di WRAPPED_TITOLO, che pero' nasce piu' sotto, in wrapped_dati.js.
+  && (p.key !== "wrapped" || DATA.titolo === "FC 27"));
 
 // Home su telefono: tre schede (andamento / serata / forma). Su schermo largo la barra e'
 // nascosta dal CSS e si vede tutto insieme; qui si cambia solo l'attributo che il CSS legge.

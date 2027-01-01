@@ -956,6 +956,20 @@ def carica_pagellone_fc26():
         return None
 
 
+def carica_pagellone_2026(titolo):
+    """Le pagelle ironiche di Capodanno (pagellone_2026.json), congelate alla serata del
+    31/12/2026 come il pagellone di FC 26. Solo sulla pagina del titolo che il file dichiara."""
+    path = QUI / "pagellone_2026.json"
+    if not path.exists():
+        return None
+    try:
+        p = json.loads(path.read_text(encoding="utf-8"))
+    except (json.JSONDecodeError, OSError) as exc:
+        print(f"  attenzione: pagellone_2026.json non leggibile, sezione omessa ({exc})")
+        return None
+    return p if isinstance(p, dict) and p.get("titolo") == titolo else None
+
+
 # ---- La carriera nel club, titolo per titolo (29/10/2026) ----
 # Chiesta da Peppe: per ognuno di chi e' nel club oggi, quanto ha fatto in ogni titolo e il
 # totale. Le cifre sono quelle della rosa di ciascun titolo, gia' pulite: la lettura con piu'
@@ -1059,6 +1073,7 @@ def genera_pagina(club, titoli, corrente_file, db_path, out_path, data=None, car
     # e mai su un titolo diverso, FC27 compreso.
     if data["titolo"] == "FC 26":
         data["pagelloneFC26"] = carica_pagellone_fc26()
+    data["pagellone2026"] = carica_pagellone_2026(data["titolo"])
     data["traguardi"] = carica_traguardi(data["titolo"])
     # Vero per ogni pagina tranne quella del titolo attivo (sempre il primo di `titoli`,
     # per come lo costruisce elenco_titoli()). Serve a "Salute dell'archivio": quel

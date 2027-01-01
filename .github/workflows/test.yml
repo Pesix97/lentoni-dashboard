@@ -81,6 +81,9 @@ jobs:
       - name: I Wrapped tornano con il ricalcolo
         run: node test_wrapped.js /tmp/prova.html
 
+      - name: Il Pagellone 2026 e al suo posto e torna con le partite
+        run: node test_pagellone.js /tmp/prova.html
+
       - name: Il raccoglitore del telefono manda quello che il ciclo accetta
         run: node test_raccoglitore.mjs
 

@@ -2101,3 +2101,9 @@ risultava senza giri. Verificato su una fonte indipendente: i 20 run da push del
 avevano tutti pubblicato il loro commit entro cinque minuti. Corretto in `battito.py`: quando
 la memoria dei giri è piena, un avvio più vecchio del primo giro rimasto non si giudica.
 Sui dati veri l'elenco passa da 30 a 0.
+
+## Pagellone 2026 in Home, Wrapped in una pagina sua (01/01/2027)
+
+Chiesto da Peppe: le pagelle ironiche di Capodanno in Home al posto del Wrapped, che passa a una
+voce di menu sua. Seconda eccezione datata alla regola «niente premi», come il pagellone di FC 26:
+una tantum e congelata. Dettagli nel README, «Pagellone 2026».

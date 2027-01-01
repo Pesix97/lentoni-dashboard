@@ -1177,3 +1177,40 @@ body.sheet-aperto{overflow:hidden;}
   #wrappedGrid .wrapped-card .label{font-size:12px;}
   #wrappedGrid .wrapped-card .value{font-size:15px;}
 }
+
+/* ---- Pagellone 2026: banner in Home e pagina sua (01/01/2027) ---- */
+#pagellone26Banner[hidden]{display:none;}
+.p26-banner{display:flex; align-items:center; gap:20px; background:#c81e2c; color:#fff; border-radius:22px; padding:18px 28px; text-decoration:none; overflow:hidden;}
+.p26-txt{flex:1 1 auto; min-width:0; display:flex; flex-direction:column; align-items:flex-start;}
+.p26-tit{font-size:36px; font-weight:850; letter-spacing:-.035em; line-height:1.05;}
+.p26-sub{margin:8px 0 14px; font-size:15px; max-width:46ch;}
+.p26-btn{background:#ffd23f; color:#2a0a0e; font-weight:750; border-radius:999px; padding:11px 20px;}
+.p26-banner:hover .p26-btn{background:#fff;}
+.p26-banner svg{flex:0 1 280px; min-width:0; width:38%; height:auto;}
+.p26-testa{background:#c81e2c; color:#fff; border-radius:16px; padding:18px 22px; font-size:18px; font-weight:600; margin-bottom:24px;}
+.p26-numeri{display:grid; grid-template-columns:repeat(auto-fit,minmax(130px,1fr)); gap:14px; margin:12px 0 18px; font-size:14px;}
+.p26-numeri b{display:block; font-size:34px; line-height:1.1; color:#ffd23f;}
+.p26-testi{columns:2 320px; column-gap:36px;}
+.p26-testi p{margin:0 0 1em; break-inside:avoid;}
+.p26-gemello{background:#ffd23f; color:#2a0a0e; border-radius:16px; padding:20px 22px; margin:12px 0 28px;}
+.p26-gemello h2{color:inherit; margin-top:0;}
+.p26-gemello p{margin:0 0 14px; max-width:70ch;}
+.p26-barra{background:#c81e2c; color:#fff; font-weight:650; font-size:14px; padding:8px 12px; border-radius:8px; margin-top:8px;}
+.p26-griglia{display:grid; grid-template-columns:repeat(auto-fill,minmax(min(100%,320px),1fr)); gap:14px;}
+.p26-card{background:var(--panel); border:1px solid var(--border); border-radius:14px; padding:18px;}
+.p26-riga{display:flex; align-items:center; gap:14px;}
+.p26-voto{font-size:40px; font-weight:800; letter-spacing:-.03em; line-height:1; color:#ffd23f;}
+.p26-card h3{font-size:18px; margin:0; overflow-wrap:anywhere;}
+.p26-ruolo{font-size:13px; color:var(--muted);}
+.p26-gem{display:inline-block; background:#c81e2c; color:#fff; font-weight:700; font-size:14px; border-radius:8px; padding:4px 10px; margin:12px 0 8px;}
+.p26-stat{font-size:13px; color:var(--muted);}
+.p26-card p{margin:8px 0 0; line-height:1.55;}
+.p26-fine{font-size:20px; font-weight:700; margin:28px 0 8px;}
+.p26-note{font-size:13px; color:var(--muted);}
+.p26-note a{color:var(--accent);}
+@media (max-width:600px){
+  .p26-banner{padding:16px 18px; gap:8px; border-radius:20px;}
+  .p26-tit{font-size:28px;}
+  .p26-sub{font-size:14px;}
+  .p26-banner svg{width:36%;}
+}

@@ -130,7 +130,12 @@ setTimeout(() => {
     verifica("niente Wrapped fuori da FC 27", sez && !sez.hidden && sez.querySelector("[data-wrapped]") ? ["la sezione e' visibile"] : []);
     return chiudi();
   }
-  verifica("la sezione Wrapped e' visibile in Home", !sez || sez.hidden ? ["sezione assente o nascosta"] : []);
+  // Dal 01/01/2027 il Wrapped ha una pagina sua: in Home non si vede, dalla voce di menu si'.
+  const nascosta = () => !sez || sez.hidden || sez.classList.contains("page-hidden");
+  verifica("il Wrapped non e' in Home", nascosta() ? [] : ["il banner e' ancora in Home"]);
+  const voce = w.document.querySelector('#navLinks a[data-page="wrapped"]');
+  if (voce) voce.click();
+  verifica("la voce di menu Wrapped apre la sua pagina", !voce ? ["manca la voce"] : nascosta() ? ["la sezione resta nascosta"] : []);
   const motto = (sez.querySelector(".wr-motto") || {}).textContent || "";
   verifica(CHIUSO ? "dopo il taglio il banner dice che la stagione si ferma al 31 dicembre" : "prima del taglio il banner non parla di fine stagione",
     motto.includes(DICITURA) === CHIUSO ? [] : [`banner: «${motto}»`]);

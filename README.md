@@ -597,7 +597,7 @@ riuscito per coprire una finestra ampia, anche quando GitHub ne salta tre di fil
 | `modello/stile.css` | Tutto il CSS. |
 | `modello/pagina.js` | Tutta la logica che gira nel browser. **File .js vero**: `node --check` lo verifica. |
 | `modello/wrapped_dati.js` | I **Wrapped**: i numeri e le frasi di ogni schermata, per la squadra e per ogni giocatore in rosa. Solo contenuto, non disegna niente. Vedi «Wrapped». |
-| `modello/wrapped.js` | Il lettore delle storie dei Wrapped e il banner in Home. Con `wrapped_dati.js` finisce nello stesso `<script>` di `pagina.js`. |
+| `modello/wrapped.js` | Il lettore delle storie dei Wrapped e il banner della pagina Wrapped. Con `wrapped_dati.js` finisce nello stesso `<script>` di `pagina.js`. |
 | `modello/wrapped.css` | Lo stile dei Wrapped, in coda a `stile.css` nello stesso `<style>`. Ogni regola è limitata alla sezione e al lettore. |
 | `modello/chart.umd.min.js` | Chart.js 4.4.0, vendorizzato (non più da CDN dal 30/09/2026 — vedi sotto). |
 | `manifest.webmanifest` | Nome, colori e icone per **installare la pagina sul telefono** come un'app (vedi «La Home»). File statico: `giro.sh` non lo tocca. |
@@ -614,6 +614,7 @@ riuscito per coprire una finestra ampia, anche quando GitHub ne salta tre di fil
 | `club.json` | Quale club è attivo. **Unico file da toccare al passaggio a FC 27.** |
 | `roles.json` | Ruoli reali dei giocatori, eccezioni per partita, ex giocatori. Scritto a mano. |
 | `pagellone_fc26.json` | Il pagellone di fine stagione FC26, scritto a mano il 15/09/2026 e **congelato**: non viene ricalcolato a ogni giro, resta agganciato solo al titolo "FC 26" (vedi `README.md` più sotto). |
+| `pagellone_2026.json` | Le pagelle ironiche di Capodanno 2027, scritte a mano e **congelate** alla serata del 31/12/2026, solo su "FC 27". Vedi «Pagellone 2026». |
 | `traguardi.json` | I traguardi storici del club, scritti a mano e **congelati** come il pagellone: per ognuno le partite che l'hanno portato, la decisiva e gli eroi. La prima voce è la Divisione 1 del 07/11/2026. Vedi «Traguardi storici». |
 | `affidabilita.py` | Misura quali metriche si confermano nel tempo. Serve a decidere i pesi dell'Indice di Forza con i dati invece che a intuito. Con `--completa` misura tutte le voci, anche i pezzi della tecnica, con la divisione pari/dispari e un intervallo al 90% (ultimi risultati in `APPUNTI.md`, punto 5). |
 | `test_pipeline.py` | 152 test: ingest, duplicati, isolamento tra titoli, passaggio di titolo, qualità dei dati, modello, memoria del battito con interruzioni, esecuzioni e avvii, il workflow a un giro per esecuzione, senza partenze programmate e con l'accodamento al posto della cancellazione, controllo di apertura sulle pagine d'archivio, potatura del grezzo, numeri dichiarati nei testi, pagellone di fine stagione (struttura e aggancio al titolo), un nome con `</script>` che non deve chiudere il blocco dei dati, la Content-Security-Policy che ammette esattamente gli script della pagina, la carriera presa dalla lettura con più partite e messa insieme fra i titoli, i dati dell'avversario scritti per le partite nuove e recuperati dal grezzo per quelle già archiviate, le icone citate da pagine e manifest che esistono davvero, il tasto (il file di un altro club scartato, e `giro.sh` eseguito davvero con fonte muta o viva, con o senza file), le partite fuori stagione tolte da statistiche, carriera, bilancio e conferma del mattino, il ciclo che non fa più richieste a proclubstracker (nemmeno `avversari.py`, che archivia gli avversari dal file del raccoglitore). |
@@ -630,6 +631,7 @@ riuscito per coprire una finestra ampia, anche quando GitHub ne salta tre di fil
 | `test_raccoglitore.mjs` | 76 controlli sul **raccoglitore** del telefono, con EA, GitHub e notifica finti: il file mandato passa `tasto.py`, parte solo con partite nuove (o ogni 6 ore), non chiede amichevoli, chiede 10 partite e non 5, passa lo sha e riprova dopo un 409, legge al massimo 5 avversari e solo quando manda, User-Agent onesto, la chiave mai a EA né nel registro né nella notifica; gli avvisi per l'invio e per EA (niente al primo giro fallito, la notifica dal secondo, la stessa aggiornata, «ripreso», le due notifiche separate, un comando di notifica che manca non ferma il giro). Nato il 02/12/2026, vedi «Il raccoglitore». |
 | `test_squadra.js` | 10 controlli su **Dati squadra**: per ognuno dei tre filtri (tutte, ultimo mese, ultime 10) ogni tessera della scheda e ogni riga di «Noi contro loro» rifatte sommando `DATA.matches` e `DATA.matchPlayers`, con il numero di partite che hanno i dati dell'avversario; che i filtri contino partite diverse; la carriera della squadra di ogni titolo rifatta dalle partite **della pagina di quel titolo** (index.html e `archivio/*.html`), non dai numeri che Python mette in `DATA.carriera.squadra`; il vecchio indirizzo `#riepilogo` che porta alla pagina nuova. Nato il 01/12/2026, vedi «Dati squadra». |
 | `test_grafici.js` | 9 controlli sui **grafici con le voci da scegliere** (Andamento, Due voci a confronto, Squadra nel tempo): le medie rifatte da `DATA.matches`, `DATA.matchPlayers` e `DATA.serate` con formule scritte nel test, senza funzioni della pagina, contro le tabelle «Vedi i numeri» che la pagina stampa. Tutti i casi: ogni voce × ogni finestra (10, 20, tutto) × ogni giocatore che si può scegliere × ogni serata, con la media della squadra accanto; ogni coppia del confronto con chi c'è, chi no e la mediana; ogni voce della squadra, noi e loro. Se nessuno manca dalle ultime 10 serate il test toglie un giocatore da quelle serate, perché la regola che lo esclude abbia un caso su cui sbagliare. Ci mette circa un minuto. Nato il 10/12/2026, vedi «Grafici con le voci da scegliere». |
+| `test_pagellone.js` | Il **Pagellone 2026**: banner in Home, pagina dalla voce di menu, una scheda per ognuno, e partite, gol, assist e rossi scritti a mano contro l'archivio al 31/12. |
 | `test_wrapped.js` | Controlli sui **Wrapped** rifatti da zero, come `test_indice.js`: chi ha un wrapped (la rosa, nessun altro), e per ognuno di loro e per la squadra ogni numero stampato nelle schermate (presenze, ore, gol, assist, posizioni in rosa, voto, partita della vita, coppia fissa e portafortuna, partite dopo mezzanotte, serie, mesi, goleada e batosta, numeri uno), contro conti fatti dal test su `DATA.roster`, `DATA.latest`, `DATA.matches` e `DATA.matchPlayers`, e la squadra contro le schede della Home. Gira due volte: sulla pagina vera e su una simulata a gennaio, con partite dopo il taglio del 31/12. Nato il 22/12/2026, vedi «Wrapped». |
 | `raw/club_search.json` | Fotografia del club presa a mano, usata per stemma e regione. **Non** per la piattaforma. |
 
@@ -1743,10 +1745,20 @@ la pagina alla schermata Home come un'app a schermo intero. La CSP ammette il ma
 la pagina offline, e il prezzo sarebbe una dashboard vecchia servita dalla cache dopo ogni
 aggiornamento.
 
+## Pagellone 2026 (01/01/2027)
+
+Le pagelle ironiche di fine anno chieste da Peppe: squadra e quindici giocatori, ognuno con un
+calciatore vero in annata storta. In Home c'è un **banner** che apre la pagina «Pagellone 2026»,
+non le quindici schede intere: spingerebbero lo skill rating in fondo. Il Wrapped, che stava in
+quel posto, ha ora una voce sua; le due stanno nel gruppo di menu «Il 2026».
+
+`pagellone_2026.json` è **congelato** alla serata del 31/12/2026, con lo stesso taglio dei Wrapped
+(06:00 del 1° gennaio, ora italiana) e gli stessi totali di EA. Una correzione si fa a mano lì.
+
 ## Wrapped (22/12/2026)
 
-La stagione raccontata a schermate, sul modello di Spotify Wrapped: un banner in cima alla
-Home apre il wrapped di squadra o quello di un giocatore, e le schermate si sfogliano come le
+La stagione raccontata a schermate, sul modello di Spotify Wrapped: un banner nella
+pagina «Wrapped» (fino al 31/12/2026 era in cima alla Home) apre il wrapped di squadra o quello di un giocatore, e le schermate si sfogliano come le
 storie (tocco a destra o a sinistra, scorrimento, frecce della tastiera; Esc chiude).
 
 Le scelte, di Peppe:

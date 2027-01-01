@@ -1,0 +1,200 @@
+{
+  "_come_funziona": [
+    "Il pagellone di Capodanno 2027, chiesto da Peppe il 31/12/2026: pagelle ironiche, ognuna con un",
+    "calciatore vero in annata storta. Scritto a mano e CONGELATO alla serata del 31 dicembre 2026",
+    "(taglio alle 06:00 del 1/1/2027, ora italiana, come i Wrapped): non si ricalcola a ogni giro.",
+    "I totali sono quelli di EA al taglio, gli stessi del Wrapped; digiuni, contrasti e passaggi",
+    "sbagliati vengono dalle partite in archivio. Una correzione si fa qui, a mano, ricontrollando",
+    "ogni superlativo contro tutta la rosa. Vedi README, «Pagellone 2026»."
+  ],
+  "titolo": "FC 27",
+  "nome": "Pagellone 2026",
+  "sotto": "595 partite, 1.442 gol fatti, 1.327 presi. Quindici giocatori, quindici gemelli famosi. Quelli sbagliati, ovviamente.",
+  "squadra": {
+    "titolo": "La squadra: 44% di vittorie e tanta autostima",
+    "numeri": [
+      [
+        "261",
+        "vinte"
+      ],
+      [
+        "89",
+        "pareggiate"
+      ],
+      [
+        "245",
+        "perse"
+      ],
+      [
+        "57",
+        "partite senza segnare"
+      ],
+      [
+        "56",
+        "partite con 5 o più gol presi"
+      ]
+    ],
+    "testi": [
+      "Il momento più alto è il 7 novembre: Lentoni in Divisione 1, per la prima volta nella storia. In tutto fanno 18 promozioni e 8 retrocessioni: più che un club, un ascensore condominiale.",
+      "Il più basso è il 3 ottobre: 2-9 contro una squadra che si chiama ADRIANO ALONGI. Nove gol presi da un nome e un cognome. Smilzo quella sera ha preso 8 in pagella.",
+      "Sei giorni dopo, 1-8 con Fc Bavetta. In porta c'era Adriano, voto 4. In difesa c'era Domenico, voto 9,5. Otto gol subiti e il difensore quasi perfetto: la CIA sta ancora indagando.",
+      "La notte del 30 dicembre: 17 partite di fila, dalle 22:38 alle 03:49. Vinte 8. Le ore totali in campo sono circa 863, cioè 36 giorni interi. Qualcuno in quel tempo impara una lingua.",
+      "E la notte di Capodanno? Tre partite fra le 3:36 e le 4:31: un pareggio e due sconfitte. L'anno è finito com'era cominciato: tardi."
+    ]
+  },
+  "gemello": {
+    "titolo": "Il gemello del club: la Fiorentina 2026/27",
+    "testo": "Bei nomi, belle speranze, e dietro il portone sempre aperto. De Gea ha preso 34 gol in 16 partite senza mai chiudere a zero. I Lentoni ne prendono di più, ma almeno nessuno di loro paga l'abbonamento.",
+    "barre": [
+      [
+        "Lentoni: 2,2 gol subiti a partita",
+        100
+      ],
+      [
+        "De Gea: 2,1 gol subiti a partita",
+        95
+      ]
+    ]
+  },
+  "giocatori": [
+    {
+      "nome": "eredes",
+      "ruolo": "Attaccante",
+      "voto": "7,7",
+      "gemello": "Paulo Dybala",
+      "stat": "154 partite · 89 gol · 91 assist · 23 volte migliore in campo",
+      "testo": "Il voto più alto della rosa, quando si degna. Ha giocato una partita del club su quattro: classe infinita, presenza da ospite d'onore. E l'84% delle volte arriva dopo mezzanotte, come i vampiri e i kebab. Dybala nel 2026 ha segnato un gol solo, ma almeno lui aveva il certificato medico."
+    },
+    {
+      "nome": "Pesix_97",
+      "ruolo": "Trequartista, capitano",
+      "voto": "7,7",
+      "gemello": "Rafael Leão",
+      "stat": "481 partite · 333 gol · 332 assist · 74 volte migliore in campo · 0 rossi",
+      "testo": "Primo nei gol, primo negli assist, primo nel ricordarlo agli altri. Però è primo anche nei passaggi sbagliati: 2.049, più di quattro regali a partita, Natale tutto l'anno. Come Leão: talento enorme, tutti si aspettano che vinca da solo, e la squadra resta al 44%. Il capitano affonda con la nave, ma con delle statistiche bellissime."
+    },
+    {
+      "nome": "FFLI_Adriano",
+      "ruolo": "Attaccante",
+      "voto": "7,7",
+      "gemello": "Rasmus Højlund",
+      "stat": "281 partite · 179 gol · 136 assist · 46 volte migliore in campo",
+      "testo": "Su FC 26 segnava 451 gol in 461 partite, quasi uno a sera. Adesso ne fa due ogni tre: resta fortissimo, ma il pro si chiama «Imperatore» e l'impero è in saldo. Højlund uguale: 12 gol lo scorso campionato, 3 nelle prime 15 di questo. Provato anche in porta: 1-8, voto 4. Provini chiusi."
+    },
+    {
+      "nome": "ilmillejr",
+      "ruolo": "Centrocampista",
+      "voto": "7,6",
+      "gemello": "Franco Mastantuono",
+      "stat": "150 partite · 79 gol · 72 assist · 25 volte migliore in campo · 4 rossi",
+      "testo": "Il giovane di belle speranze: tanto talento e il nome di un altro sulla maglia. È quello della rosa che gioca meno dopo mezzanotte (32%): alle undici e mezza lo chiamano per lavarsi i denti. Mastantuono ha portato bonus in 2 partite su 15; lui fa molto meglio, ma quattro rossi in 150 partite dicono che è ora della merenda."
+    },
+    {
+      "nome": "VRT_ernestino",
+      "ruolo": "Centrocampista",
+      "voto": "7,5",
+      "gemello": "Federico Dimarco",
+      "stat": "359 partite · 119 gol · 123 assist · 30 volte migliore in campo · 2 rossi",
+      "testo": "119 gol, e in mezzo un digiuno di 47 partite di fila. Quarantasette. Non è un attaccante part-time, è un contratto stagionale. Come Dimarco: 7 gol e 17 assist l'anno scorso, 3 assist in questo, e tu lì ad aspettare che torni quello vero. Il pro si chiama «POCHO», e in quelle 47 partite era proprio poco."
+    },
+    {
+      "nome": "m4tt1asgn8",
+      "ruolo": "Difensore",
+      "voto": "7,4",
+      "gemello": "Pervis Estupiñán",
+      "stat": "305 partite · 9 gol · 18 assist · 22 volte migliore in campo · 9 rossi",
+      "testo": "Difensore serio, finché resta in campo. Nove rossi: conosce lo spogliatoio meglio del magazziniere. In attacco ha avuto una striscia di 89 partite senza segnare, che non è un digiuno, è una scelta di vita. Estupiñán è stato espulso col Napoli ma ha segnato nel derby: quindi, per ora, è in vantaggio lui."
+    },
+    {
+      "nome": "domenicocasaburi",
+      "ruolo": "Trequartista",
+      "voto": "7,3",
+      "gemello": "Artem Dovbyk",
+      "stat": "120 partite · 32 gol · 31 assist · 10 volte migliore in campo · 1 rosso",
+      "testo": "Il portafortuna: con lui in campo si vince il 51%, senza il 42%. Peccato che si faccia vedere una partita su cinque. Ha la peggior precisione nei passaggi della rosa (74%), quindi non sappiamo perché funzioni, ma non toccate niente. Dovbyk al Bologna: 3 presenze e 1 gol. Stessa frequenza, meno superstizione."
+    },
+    {
+      "nome": "ktm-008",
+      "ruolo": "Trequartista",
+      "voto": "7,3",
+      "gemello": "Martin Baturina",
+      "stat": "292 partite · 96 gol · 145 assist · 26 volte migliore in campo",
+      "testo": "Quando passa la palla è un signore: 145 assist. Quando tira, 331 tentativi per 96 gol: gli altri 235 sono ancora in orbita. Ha in curriculum anche nove sconfitte di fila, la serie più lunga della rosa. Baturina, 3 gol e 1 assist in 14 partite, è pagato tanto e va a giornate. Fabio va a nottate."
+    },
+    {
+      "nome": "Jysmu",
+      "ruolo": "Esterno",
+      "voto": "7,2",
+      "gemello": "Noa Lang",
+      "stat": "200 partite · 68 gol · 32 assist · 11 volte migliore in campo",
+      "testo": "In 149 partite su 200 non ha segnato. Nelle altre 51 ne ha fatti 68: o niente o buffet. Contro il Mantineo quattro gol e due assist in un 10-4, e da allora vive di rendita. La sua miglior serie è di quattro vittorie, finita il 25 settembre: praticamente ha dato tutto prima della castagnata. Lang al Napoli: esterno, grandi attese, catalogato alla voce «flop certo»."
+    },
+    {
+      "nome": "Ocirne_1197",
+      "ruolo": "Centrocampista",
+      "voto": "7,2",
+      "gemello": "Jonathan Rowe",
+      "stat": "134 partite · 37 gol · 20 assist · 3 volte migliore in campo · 0 rossi",
+      "testo": "Vince il 68% dei contrasti, il dato migliore della rosa, e zero rossi. Tutto perfetto, tutto pulito, e quando gioca si vince il 37% delle volte. È il compagno che fa bene i compiti e il gruppo prende quattro. Un assist ogni sette partite circa, come Rowe all'Atalanta: 2 in 13. Lui però è costato 40 milioni, Ocirne al massimo un invito al party."
+    },
+    {
+      "nome": "Ironman-6-6",
+      "ruolo": "Attaccante",
+      "voto": "7,1",
+      "gemello": "Álvaro Morata",
+      "stat": "195 partite · 118 gol · 59 assist · 10 rossi",
+      "testo": "118 gol, nulla da dire. Sul resto, tutto. Primo della rosa nei rossi (10) e ultimo nei contrasti: 10% riusciti, cioè nove volte su dieci prende l'uomo, l'erba o il guardalinee. Morata l'anno scorso al Como: zero gol, un rigore sbagliato e un'espulsione. Ironman è la versione che segna, ma la doccia la fanno alla stessa ora."
+    },
+    {
+      "nome": "ilmille",
+      "ruolo": "Centrocampista",
+      "voto": "7,1",
+      "gemello": "Teun Koopmeiners",
+      "stat": "522 partite · 84 gol · 91 assist · 12 volte migliore in campo · 5 rossi",
+      "testo": "Il più presente di tutti: 755 ore, 31 giorni interi. Lo metti a centrocampo, in difesa, davanti, e lui va, come Koopmeiners alla Juve. E come lui resta la domanda: a fare cosa? 3.544 contrasti tentati, 576 riusciti: gli altri 2.968 sono stati una corsetta. Però Koop è costato 65 milioni e l'anno scorso ha chiuso il campionato a zero gol e zero assist. Ilmille è gratis, e si vede."
+    },
+    {
+      "nome": "Maverik_44_",
+      "ruolo": "Esterno",
+      "voto": "7,0",
+      "gemello": "Oumar Solet",
+      "stat": "203 partite · 51 gol · 29 assist · 2 volte migliore in campo · 1 rosso",
+      "testo": "Ha l'overall più alto della rosa, 87, e la percentuale di vittorie più bassa, 34%. Ferrari in garage, guida da foglio rosa. Il pro si chiama «GULLIT», e Gullit non ha ancora sporto denuncia. Due volte migliore in campo in 203 partite. Solet doveva andare in una big ed è ultimo in classifica con l'Udinese: Maverik, se cerca casa, lì si troverebbe bene."
+    },
+    {
+      "nome": "YnotPa84",
+      "ruolo": "Centrocampista",
+      "voto": "7,0",
+      "gemello": "Niclas Füllkrug",
+      "stat": "84 partite · 11 gol · 2 assist · 3 rossi",
+      "testo": "Più espulsioni che assist: 3 a 2. Basterebbe questo. Poi c'è il digiuno di 39 partite di fila, in una stagione che ne conta 84. Füllkrug al Milan ha fatto 1 gol in 20 partite, quindi qui il gemello brutto è lui: Ynot nel confronto vince. È la prima volta che succede, fategli uno screenshot."
+    },
+    {
+      "nome": "Smilzo_87",
+      "ruolo": "Centrocampista",
+      "voto": "7,0",
+      "gemello": "Alessandro Buongiorno",
+      "stat": "512 partite · 49 gol · 26 assist · 6 volte migliore in campo · 6 rossi",
+      "testo": "Ultimo in pagella ma sempre presente: 739 ore di puro amore non corrisposto. 3.769 contrasti tentati, il record, e 448 riusciti. Ne mancano 3.321: non sono interventi, sono saluti. Di Buongiorno al Napoli hanno scritto «molte battute a vuoto»: dilettante. Però il pro si chiama «SUUUCA», e l'esultanza, almeno quella, gli riesce sempre."
+    }
+  ],
+  "chiusura": "Proposito per l'anno nuovo: dire «ultima» e che sia vero.",
+  "fonti": [
+    [
+      "DirettaFanta",
+      "https://www.direttafanta.com/chi-ha-deluso-di-piu-al-fanta-questanno-i-10-flop-del-2026/"
+    ],
+    [
+      "Pazzi di Fanta",
+      "https://www.pazzidifanta.com/consigli-fantacalcio/fantacalcio-7-giocatori-deluso-aspettative-serie-a-2026-27-461483"
+    ],
+    [
+      "Diretta",
+      "https://www.diretta.it/news/calcio-serie-a-da-openda-a-morata-passando-per-estupinan-i-flop-dell-ultima-stagione-di-serie-a/252oAS2b/"
+    ],
+    [
+      "Virgilio Sport",
+      "https://www.virgilio.it/sport/serie-a-chi-e-il-bidone-dell-anno-viaggio-tra-i-flop-della-stagione-975103"
+    ]
+  ]
+}

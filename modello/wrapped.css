@@ -1,7 +1,7 @@
 /* Wrapped: le storie della stagione (22/12/2026). Tutto qui dentro vale solo per #wrapped
-   (il banner in Home) e #wrappedStorie (il lettore a schermo intero): niente altro cambia. */
+   (il banner, nella pagina Wrapped) e #wrappedStorie (il lettore a schermo intero): niente altro cambia. */
 
-/* ---------- Banner in Home ---------- */
+/* ---------- Banner ---------- */
 #wrapped .wr-banner{
   position:relative; overflow:hidden; isolation:isolate;
   border-radius:22px; padding:22px 24px 18px; color:#fff;

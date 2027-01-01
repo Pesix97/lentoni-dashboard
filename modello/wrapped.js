@@ -1,5 +1,5 @@
 // Il lettore delle storie: vedi wrapped_dati.js per il contenuto.
-// Banner in cima alla Home + storie a schermo intero. Tutti i testi delle schermate arrivano
+// Banner nella pagina Wrapped (fino al 31/12/2026 stava in cima alla Home) + storie a schermo intero. Tutti i testi delle schermate arrivano
 // gia' resi sicuri da wrapped_dati.js: si inseriscono con innerHTML, senza riscaparli.
 (function(){
   if(typeof WRAPPED_ATTIVO === "undefined" || !WRAPPED_ATTIVO) return;
